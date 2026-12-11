@@ -1,25 +1,8 @@
-/*
-    DiepCustom - custom tank game server that shares diep.io's WebSocket protocol
-    Copyright (C) 2022 ABCxFF (github.com/ABCxFF)
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as published
-    by the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program. If not, see <https://www.gnu.org/licenses/>
-*/
-
 import ArenaEntity from "../Native/Arena";
 import GameServer from "../Game";
 
 import Crasher from "../Entity/Shape/Crasher";
+import Hexagon from "../Entity/Shape/Hexagon";
 import Pentagon from "../Entity/Shape/Pentagon";
 import Triangle from "../Entity/Shape/Triangle";
 import Square from "../Entity/Shape/Square";
@@ -53,46 +36,52 @@ export default class ShapeManager {
         const {x, y} = this.arena.findSpawnLocation();
         const rightX = this.arena.arenaData.values.rightX;
         const leftX = this.arena.arenaData.values.leftX;
-        if (Math.max(x, y) < rightX / 10 && Math.min(x, y) > leftX / 10) {
+        if (Math.random() < 0.0008) {
+            // Hexagon
+            shape = new Hexagon(this.game);
+        
+            shape.positionData.values.x = x;
+            shape.positionData.values.y = y;
+            shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
+        } else if (Math.max(x, y) < rightX / 10 && Math.min(x, y) > leftX / 10) {
             // Pentagon Nest
             shape = new Pentagon(this.game, Math.random() <= 0.05);
-
+        
             shape.positionData.values.x = x;
             shape.positionData.values.y = y;
             shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
         } else if (Math.max(x, y) < rightX / 5 && Math.min(x, y) > leftX / 5) {
             // Crasher Zone
-            const isBig = Math.random() < .2;
-
+            const isBig = Math.random() < 0.2;
+        
             shape = new Crasher(this.game, isBig);
-            
+        
             shape.positionData.values.x = x;
             shape.positionData.values.y = y;
             shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
         } else {
             // Fields of Shapes
             const rand = Math.random();
-            if (rand < .04) {
+            if (rand < 0.04) { // 4%
                 shape = new Pentagon(this.game);
-
+        
                 shape.positionData.values.x = x;
                 shape.positionData.values.y = y;
                 shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-            } else if (rand < .20) { // < 16%
+            } else if (rand < 0.20) { // 16%
                 shape = new Triangle(this.game);
-
+        
                 shape.positionData.values.x = x;
                 shape.positionData.values.y = y;
                 shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
-            } else { // if rand < 80%
+            } else { // 80%
                 shape = new Square(this.game);
-
+        
                 shape.positionData.values.x = x;
                 shape.positionData.values.y = y;
                 shape.relationsData.values.owner = shape.relationsData.values.team = this.arena;
             }
         }
-
         shape.scoreReward *= this.arena.shapeScoreRewardMultiplier;
 
         return shape;
