@@ -22,30 +22,24 @@
     <head>
         <link rel="icon" href="https://raw.githubusercontent.com/ABCxFF/diepcustom/main/icon.png"/>
         <title>yiep.io</title>
-        <script>
+       <script>
   window.onerror = function (message, source, lineno, colno, error) {
-    const stack = error && error.stack ? error.stack : 'No stack trace available';
-    console.error('[Sync Error]:', {
-      message,
-      source,
-      line: lineno,
-      column: colno,
-      errorObject: error,
-      stack
-    });
+    const details = error instanceof Error 
+      ? `${error.name}: ${error.message}\n${error.stack}` 
+      : `${message} (${source}:${lineno}:${colno})`;
+    alert('[Sync Error]\n' + details);
     return false;
   };
 
   window.addEventListener('unhandledrejection', function (event) {
     const error = event.reason;
-    console.error('[Async Error]:', {
-      message: error instanceof Error ? error.message : error,
-      errorObject: error,
-      stack: error instanceof Error ? error.stack : 'No stack trace available'
-    });
+    const details = error instanceof Error 
+      ? `${error.name}: ${error.message}\n${error.stack}` 
+      : String(error);
+    alert('[Async Error]\n' + details);
   });
 
-  (function () {
+  window.addEventListener('DOMContentLoaded', function () {
     const scripts = [
       './config.js',
       './input.js',
@@ -60,9 +54,8 @@
       script.async = false;
       document.body.appendChild(script);
     });
-  })();
+  });
 </script>
-
         <style>
           body {
             background-color: #000000;
