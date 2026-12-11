@@ -33,4 +33,3 @@ if (needsBuild()) {
 }
 
 module.exports = require('./lib/index');
-
