@@ -16,13 +16,13 @@
   "scripts": {
     "check": "tsc --noEmit",
     "start": "node index",
-    "build": "tsup",
+    "build": "prebuild && tsup",
     "server": "node index",
-    "dev": "tsup --watch --onSuccess \"npm run check && npm run start\"",
+    "dev": "prebuild && tsup --watch --onSuccess \"npm run check && npm run start\"",
     "docker:build": "docker build --tag diepcustom .",
     "docker:start": "docker run --pull never --rm --publish ${PORT:-8080}:8080 --env PORT=8080 --env DEV_PASSWORD_HASH --env SERVER_INFO --env NODE_ENV --init --interactive --tty diepcustom",
     "docker": "npm run docker:build && npm run docker:start",
-    "bonto": "node index",
+    "bonto": "prebuild && node index",
     "prebuild": "node pull-wasm.mjs"
   },
   "engines": {
