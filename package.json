@@ -17,12 +17,12 @@
     "check": "tsc --noEmit",
     "start": "node index",
     "build": "yarn tsup",
-    "server": "yarn add tsup typescript @types/node && yarn build && npm run start",
+    "server": "yarn build && npm run start",
     "dev": "tsup --watch --onSuccess \"npm run check && npm run start\"",
     "docker:build": "docker build --tag diepcustom .",
     "docker:start": "docker run --pull never --rm --publish ${PORT:-8080}:8080 --env PORT=8080 --env DEV_PASSWORD_HASH --env SERVER_INFO --env NODE_ENV --init --interactive --tty diepcustom",
     "docker": "npm run docker:build && npm run docker:start",
-    "bonto": "yarn add tsup typescript @types/node && yarn build && npm run start"
+    "bonto": "yarn build && npm run start"
 
   },
   "engines": {
