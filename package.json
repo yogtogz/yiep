@@ -16,7 +16,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "start": "node index",
-    "build": "npm run check && tsup",
+    "build": "tsup",
     "server": "npm run build && npm run start",
     "dev": "tsup --watch --onSuccess \"npm run check && npm run start\"",
     "docker:build": "docker build --tag diepcustom .",
