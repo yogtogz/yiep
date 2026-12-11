@@ -335,7 +335,7 @@ Module.todo.push([() => {
     Module.status = "FETCH";
     return [
         (async () => {
-            const url = `${CDN}build_${BUILD}.wasm.wasm`;
+            const url = `./game.wasm`;//`${CDN}build_${BUILD}.wasm.wasm`;
             const isWasm = b => b instanceof ArrayBuffer && b.byteLength >= 4 &&
                 new Uint32Array(b.slice(0, 4))[0] === 0x6d736100; // "\0asm"
             try { await caches.delete("diepcustom-wasm"); } catch {}
