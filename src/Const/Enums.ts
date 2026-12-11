@@ -179,7 +179,7 @@ export const enum InputFlags {
     godmode     = 1 << 5,
     suicide     = 1 << 6,
     rightclick  = 1 << 7,
-    levelup     = 1 << 8,
+    //levelup     = 1 << 8,
     gamepad     = 1 << 9,
     switchtank  = 1 << 10,
     adblock     = 1 << 11
