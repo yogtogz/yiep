@@ -120,8 +120,8 @@ app.get("/*", (res, req) => {
                 file = config.clientLocation + "/index.html";
                 contentType = "text/html";
                 break;
-            case "/loader.js":
-                file = config.clientLocation + "/loader.js";
+            case "/game_load.js":
+                file = config.clientLocation + "/game_load.js";
                 contentType = "application/javascript";
                 break;
             case "/input.js":
