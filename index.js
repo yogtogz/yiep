@@ -25,6 +25,10 @@ function needsBuild() {
 }
 
 if (needsBuild()) {
+  if (!fs.existsSync(path.join(__dirname, 'node_modules', 'typescript'))) {
+    console.log('Installing dependencies...');
+    execSync('npm install', { stdio: 'inherit', cwd: __dirname });
+  }
   console.log('Source changed, rebuilding ./lib/index...');
   execSync('npx tsup', { stdio: 'inherit', cwd: __dirname });
 }
