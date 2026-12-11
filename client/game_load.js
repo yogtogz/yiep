@@ -358,9 +358,9 @@ Module.todo.push([() => {
                     if (data instanceof ArrayBuffer) resolve(data);
                     else {
                         alert("Failed to load or verify the WASM build.");
-                        alert("Error:")
                         alert(data?.error || "Failed.")
-                        reject(new Error(data?.error || "WASM fetch failed"));
+                        if (confirm("Start anyway?")) resolve(data);
+                        else reject(new Error(data?.error || "WASM fetch failed"));
                     }
                 };
                 const onMessage = event => {
