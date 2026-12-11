@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const CONFIG_PATH = path.resolve('./client/config.js');
-const DEST_PATH = path.join(path.dirname(CONFIG_PATH), 'game.wasm');
+const DEST_PATH = path.resolve('./client/game.wasm');
 
 const configCode = await fs.readFile(CONFIG_PATH, 'utf-8');
 const cdnMatch = configCode.match(/\bconst\s+CDN\s*=\s*["'`]([^"'`]+)["'`]/);
@@ -20,5 +20,6 @@ if (!response.ok) {
   throw new Error(`Failed to fetch WASM: ${response.status} ${response.statusText}`);
 }
 
+await fs.mkdir(path.dirname(DEST_PATH), { recursive: true });
 await fs.writeFile(DEST_PATH, Buffer.from(await response.arrayBuffer()));
-console.log(`Saved to ${DEST_PATH}`);
+console.log(`Overwrote ${DEST_PATH}`);
