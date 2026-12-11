@@ -1,25 +1,36 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
 
-const CONFIG_PATH = path.resolve('./client/config.js');
-const DEST_PATH = path.resolve('./client/game.wasm');
+const libPath = path.join(__dirname, 'lib', 'index.js');
+const srcDir = path.join(__dirname, 'src');
 
-const configCode = await fs.readFile(CONFIG_PATH, 'utf-8');
-const cdnMatch = configCode.match(/\bconst\s+CDN\s*=\s*["'`]([^"'`]+)["'`]/);
-const buildMatch = configCode.match(/\bconst\s+BUILD\s*=\s*["'`]?([^"'`;\s]+)["'`]?/);
+function needsBuild() {
+  if (!fs.existsSync(libPath)) return true;
+  const libMtime = fs.statSync(libPath).mtimeMs;
 
-if (!cdnMatch || !buildMatch) {
-  throw new Error('Could not find const CDN or const BUILD in config.js');
+  const checkDir = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (checkDir(full)) return true;
+      } else if (fs.statSync(full).mtimeMs > libMtime) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  return checkDir(srcDir);
 }
 
-const wasmUrl = `${cdnMatch[1]}build_${buildMatch[1]}.wasm.wasm`;
-console.log(`Fetching WASM from ${wasmUrl}...`);
-
-const response = await fetch(wasmUrl);
-if (!response.ok) {
-  throw new Error(`Failed to fetch WASM: ${response.status} ${response.statusText}`);
+if (needsBuild()) {
+  console.log('Source changed, rebuilding ./lib/index with esbuild...');
+  execSync(
+    'npx --yes esbuild src/index.ts --bundle --platform=node --format=cjs --external:uWebSockets.js --outfile=lib/index.js',
+    { stdio: 'inherit', cwd: __dirname }
+  );
 }
 
-await fs.mkdir(path.dirname(DEST_PATH), { recursive: true });
-await fs.writeFile(DEST_PATH, Buffer.from(await response.arrayBuffer()));
-console.log(`Overwrote ${DEST_PATH}`);
+module.exports = require('./lib/index');
+
