@@ -54,6 +54,20 @@
         ]
     },
     {
+        "name": "Got gudder",
+        "desc": "Destroy 10000 tanks",
+        "conds": [
+            {
+                "type": "counter",
+                "event": "kill",
+                "threshold": 10000,
+                "tags": {
+                    "victim.isTank": true
+                }
+            }
+        ]
+    },
+    {
         "name": "Starting out",
         "desc": "Destroy something",
         "conds": [
@@ -83,6 +97,17 @@
                 "type": "counter",
                 "event": "kill",
                 "threshold": 10000
+            }
+        ]
+    },
+    {
+        "name": "Nothing left to destroy...",
+        "desc": "Destroy 100000 things",
+        "conds": [
+            {
+                "type": "counter",
+                "event": "kill",
+                "threshold": 100000
             }
         ]
     },
@@ -129,6 +154,20 @@
         ]
     },
     {
+        "name": "Squares are exctinct",
+        "desc": "Destroy 100000 squares",
+        "conds": [
+            {
+                "type": "counter",
+                "event": "kill",
+                "tags": {
+                    "victim.arenaMobID": "square"
+                },
+                "threshold": 100000
+            }
+        ]
+    },
+    {
         "name": "It hurts when I do this",
         "desc": "Ram into something",
         "conds": [
@@ -165,6 +204,20 @@
                     "weapon.isTank": true
                 },
                 "threshold": 3000
+            }
+        ]
+    },
+    {
+        "name": "Look Grandma, no cannons!",
+        "desc": "Ram into 10000 things",
+        "conds": [
+            {
+                "type": "counter",
+                "event": "kill",
+                "tags": {
+                    "weapon.isTank": true
+                },
+                "threshold": 10000
             }
         ]
     },
@@ -576,6 +629,18 @@
                 "event": "score",
                 "tags": {
                     "total": ">=1000000"
+                }
+            }
+        ]
+    },
+    {
+        "name": "-2,147,483,647",
+        "desc": "???",
+        "conds": [
+            {
+                "event": "score",
+                "tags": {
+                    "total": ">=2147483000"
                 }
             }
         ]
