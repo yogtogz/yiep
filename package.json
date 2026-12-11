@@ -17,12 +17,13 @@
     "check": "tsc --noEmit",
     "start": "node index",
     "build": "tsup",
-    "server": "npm run build && npm run start",
+    "server": "npm install --include=dev && npm run build && npm run start",
     "dev": "tsup --watch --onSuccess \"npm run check && npm run start\"",
     "docker:build": "docker build --tag diepcustom .",
     "docker:start": "docker run --pull never --rm --publish ${PORT:-8080}:8080 --env PORT=8080 --env DEV_PASSWORD_HASH --env SERVER_INFO --env NODE_ENV --init --interactive --tty diepcustom",
     "docker": "npm run docker:build && npm run docker:start",
-    "bonto": "npm run server"
+    "bonto": "npm install --include=dev && npm run build && npm run start"
+
   },
   "engines": {
     "node": ">=16.3"
