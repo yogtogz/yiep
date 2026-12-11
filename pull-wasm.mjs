@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const CLIENT_JS_PATH = path.resolve('./client/config.js');
-const DEST_PATH = path.resolve('./client/game.wasm');
+const DEST_PATH = path.resolve('./dist/client/game.wasm');
 
 const clientCode = await fs.readFile(CLIENT_JS_PATH, 'utf-8');
 
