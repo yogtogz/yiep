@@ -25,12 +25,11 @@ function needsBuild() {
 }
 
 if (needsBuild()) {
-  if (!fs.existsSync(path.join(__dirname, 'node_modules', 'typescript'))) {
-    console.log('Installing build tools with yarn...');
-    execSync('yarn add tsup typescript', { stdio: 'inherit', cwd: __dirname });
-  }
   console.log('Source changed, rebuilding ./lib/index...');
-  execSync('npx tsup', { stdio: 'inherit', cwd: __dirname });
+  const localTsup = path.join(__dirname, 'node_modules', '.bin', 'tsup');
+  const parentTsup = path.join(__dirname, '..', 'node_modules', '.bin', 'tsup');
+  const tsupCmd = fs.existsSync(localTsup) ? localTsup : fs.existsSync(parentTsup) ? parentTsup : 'npx tsup';
+  execSync(tsupCmd, { stdio: 'inherit', cwd: __dirname });
 }
 
 module.exports = require('./lib/index');
