@@ -328,26 +328,18 @@ const wasmImports = {
 
 Module.todo.push([() => {
     Module.status = "PREPARE";
-    // map imports to config
     Module.imports = { a: Object.fromEntries(Object.entries(WASM_IMPORTS).map(([key, name]) => [key, wasmImports[name]])) };
     return [];
 }, false]);
-
 Module.todo.push([() => {
     Module.status = "FETCH";
-    // fetch necessary info and build
     return [
         (async () => {
             const url = `${CDN}build_${BUILD}.wasm.wasm`;
-            let cache;
-            try {
-                cache = await caches.open("diepcustom-wasm");
-                const hit = await cache.match(url);
-                if (hit) return await hit.arrayBuffer();
-            } catch (error) { console.warn("WASM cache unavailable", error); }
-
-            // A sandboxed frame sends Origin: null instead of the site's origin.
-            const buffer = await new Promise((resolve, reject) => {
+            const isWasm = b => b instanceof ArrayBuffer && b.byteLength >= 4 &&
+                new Uint32Array(b.slice(0, 4))[0] === 0x6d736100; // "\0asm"
+            try { await caches.delete("diepcustom-wasm"); } catch {}
+            return await new Promise((resolve, reject) => {
                 const frame = document.createElement("iframe");
                 frame.hidden = true;
                 frame.setAttribute("sandbox", "allow-scripts");
@@ -355,12 +347,11 @@ Module.todo.push([() => {
                     clearTimeout(timer);
                     window.removeEventListener("message", onMessage);
                     frame.remove();
-                    if (data instanceof ArrayBuffer) resolve(data);
+                    if (isWasm(data)) resolve(data);
                     else {
-                        alert("Failed to load or verify the WASM build.");
-                        alert(data?.error || "Failed.")
-                        if (confirm("Start anyway?")) resolve(data);
-                        else reject(new Error(data?.error || "WASM fetch failed"));
+                        const message = data?.error || "Downloaded file is not a WASM build.";
+                        alert("Failed to load or verify the WASM build:\n" + message);
+                        reject(new Error(message));
                     }
                 };
                 const onMessage = event => {
@@ -373,7 +364,8 @@ Module.todo.push([() => {
                         integrity: ${JSON.stringify(BUILD_INTEGRITY)},
                         credentials: "omit",
                         referrerPolicy: "no-referrer",
-                        redirect: "error"
+                        redirect: "error",
+                        cache: "no-store"
                     }).then(response => {
                         if (!response.ok) throw new Error("WASM HTTP " + response.status);
                         return response.arrayBuffer();
@@ -385,11 +377,6 @@ Module.todo.push([() => {
                 <\/script>`;
                 document.body.appendChild(frame);
             });
-            try {
-                // Store the verified original bytes before Wail modifies them.
-                await cache?.put(url, new Response(buffer));
-            } catch (error) { console.warn("WASM could not be cached", error); }
-            return buffer;
         })(),
         fetch(`${API_URL}servers`).then(res => res.json()),
         fetch(`${API_URL}tanks`).then(res => res.json())
