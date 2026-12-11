@@ -343,16 +343,26 @@ Module.todo.push([() => {
                 const frame = document.createElement("iframe");
                 frame.hidden = true;
                 frame.setAttribute("sandbox", "allow-scripts");
-                const finish = data => {
+                const finish = async data => {
                     clearTimeout(timer);
                     window.removeEventListener("message", onMessage);
                     frame.remove();
-                    if (isWasm(data)) resolve(data);
-                    else {
-                        const message = data?.error || "Downloaded file is not a WASM build.";
-                        alert("Failed to load or verify the WASM build:\n" + message);
-                        reject(new Error(message));
-                    }
+                    if (isWasm(data)) return resolve(data);
+                    const tryFetch = async (label, opts) => {
+                        try {
+                            const r = await fetch(url, opts);
+                            const b = await r.arrayBuffer();
+                            return `${label}: HTTP ${r.status}, ${b.byteLength} bytes, wasm=${isWasm(b)}`;
+                        } catch (e) { return `${label}: ${e}`; }
+                    };
+                    const report = [
+                        `URL: ${url}`,
+                        `Sandbox: ${data?.error}`,
+                        await tryFetch("Page + integrity", { integrity: BUILD_INTEGRITY, cache: "no-store" }),
+                        await tryFetch("Page, no integrity", { cache: "no-store" })
+                    ].join("\n");
+                    alert(report);
+                    reject(new Error(data?.error || "WASM fetch failed"));
                 };
                 const onMessage = event => {
                     if (event.source === frame.contentWindow && event.origin === "null") finish(event.data);
