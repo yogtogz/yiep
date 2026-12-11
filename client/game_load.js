@@ -335,58 +335,24 @@ Module.todo.push([() => {
     Module.status = "FETCH";
     return [
         (async () => {
-            const url = `./game.wasm`;//`${CDN}build_${BUILD}.wasm.wasm`;
+            const url = `./game.wasm`;
             const isWasm = b => b instanceof ArrayBuffer && b.byteLength >= 4 &&
                 new Uint32Array(b.slice(0, 4))[0] === 0x6d736100; // "\0asm"
             try { await caches.delete("diepcustom-wasm"); } catch {}
-            return await new Promise((resolve, reject) => {
-                const frame = document.createElement("iframe");
-                frame.hidden = true;
-                frame.setAttribute("sandbox", "allow-scripts");
-                const finish = async data => {
-                    clearTimeout(timer);
-                    window.removeEventListener("message", onMessage);
-                    frame.remove();
-                    if (isWasm(data)) return resolve(data);
-                    const tryFetch = async (label, opts) => {
-                        try {
-                            const r = await fetch(url, opts);
-                            const b = await r.arrayBuffer();
-                            return `${label}: HTTP ${r.status}, ${b.byteLength} bytes, wasm=${isWasm(b)}`;
-                        } catch (e) { return `${label}: ${e}`; }
-                    };
-                    const report = [
-                        `URL: ${url}`,
-                        `Sandbox: ${data?.error}`,
-                        await tryFetch("Page + integrity", { integrity: BUILD_INTEGRITY, cache: "no-store" }),
-                        await tryFetch("Page, no integrity", { cache: "no-store" })
-                    ].join("\n");
-                    alert(report);
-                    reject(new Error(data?.error || "WASM fetch failed"));
-                };
-                const onMessage = event => {
-                    if (event.source === frame.contentWindow && event.origin === "null") finish(event.data);
-                };
-                const timer = setTimeout(() => finish({ error: "WASM fetch timed out" }), 60000);
-                window.addEventListener("message", onMessage);
-                frame.srcdoc = `<script>
-                    fetch(${JSON.stringify(url).replace(/</g, "\\u003c")}, {
-                        integrity: ${JSON.stringify(BUILD_INTEGRITY)},
-                        credentials: "omit",
-                        referrerPolicy: "no-referrer",
-                        redirect: "error",
-                        cache: "no-store"
-                    }).then(response => {
-                        if (!response.ok) throw new Error("WASM HTTP " + response.status);
-                        return response.arrayBuffer();
-                    }).then(buffer => {
-                        parent.postMessage(buffer, "*", [buffer]);
-                    }).catch(error => {
-                        parent.postMessage({ error: String(error) }, "*");
-                    });
-                <\/script>`;
-                document.body.appendChild(frame);
-            });
+
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) {
+                alert(`Failed to load ${url}: HTTP ${response.status}`);
+                throw new Error(`WASM HTTP ${response.status}`);
+            }
+
+            const buffer = await response.arrayBuffer();
+            if (!isWasm(buffer)) {
+                alert(`Invalid WASM file at ${url} (${buffer.byteLength} bytes)`);
+                throw new Error("Invalid WASM binary");
+            }
+
+            return buffer;
         })(),
         fetch(`${API_URL}servers`).then(res => res.json()),
         fetch(`${API_URL}tanks`).then(res => res.json())
