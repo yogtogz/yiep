@@ -21,8 +21,48 @@
 <html>
     <head>
         <link rel="icon" href="https://raw.githubusercontent.com/ABCxFF/diepcustom/main/icon.png"/>
-        <title>diep.io custom-server</title>
-        
+        <title>yiep.io</title>
+        <script>
+  window.onerror = function (message, source, lineno, colno, error) {
+    const stack = error && error.stack ? error.stack : 'No stack trace available';
+    console.error('[Sync Error]:', {
+      message,
+      source,
+      line: lineno,
+      column: colno,
+      errorObject: error,
+      stack
+    });
+    return false;
+  };
+
+  window.addEventListener('unhandledrejection', function (event) {
+    const error = event.reason;
+    console.error('[Async Error]:', {
+      message: error instanceof Error ? error.message : error,
+      errorObject: error,
+      stack: error instanceof Error ? error.stack : 'No stack trace available'
+    });
+  });
+
+  (function () {
+    const scripts = [
+      './config.js',
+      './input.js',
+      './dma.js',
+      './loader.js'
+    ];
+    const cacheBuster = 'v=' + Date.now();
+
+    scripts.forEach(function (src) {
+      const script = document.createElement('script');
+      script.src = src + '?' + cacheBuster;
+      script.async = false;
+      document.body.appendChild(script);
+    });
+  })();
+</script>
+
         <style>
           body {
             background-color: #000000;
@@ -83,10 +123,5 @@
         
         <!-- Third party library for dynmically modifying wasm files on the fly-->
         <script src ="https://cdn.jsdelivr.net/gh/Qwokka/wail.min.js@5e32d36bd7a5e0830d1ff4b64d3587aea13f77da/wail.min.js" crossorigin="anonymous"></script>
-
-        <script src="./config.js"></script>
-        <script src="./input.js"></script>
-        <script src="./dma.js"></script>
-        <script src="./loader.js"></script>
     </body>
 </html>
