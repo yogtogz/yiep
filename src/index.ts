@@ -112,33 +112,37 @@ app.get("/*", (res, req) => {
         }
     }
 
-    if (ENABLE_CLIENT) {
+        if (ENABLE_CLIENT) {
         let file: string | null = null;
-        let contentType = "text/html"
+        let contentType = "text/html; charset=utf-8";
         switch (req.getUrl()) {
             case "/":
                 file = config.clientLocation + "/index.html";
-                contentType = "text/html";
+                contentType = "text/html; charset=utf-8";
                 break;
             case "/game_load.js":
                 file = config.clientLocation + "/game_load.js";
-                contentType = "application/javascript";
+                contentType = "application/javascript; charset=utf-8";
                 break;
             case "/input.js":
                 file = config.clientLocation + "/input.js";
-                contentType = "application/javascript";
+                contentType = "application/javascript; charset=utf-8";
                 break;
             case "/dma.js":
                 file = config.clientLocation + "/dma.js";
-                contentType = "application/javascript";
+                contentType = "application/javascript; charset=utf-8";
                 break;
             case "/config.js":
                 file = config.clientLocation + "/config.js";
-                contentType = "application/javascript";
+                contentType = "application/javascript; charset=utf-8";
+                break;
+            case "/game.wasm":
+                file = config.clientLocation + "/game.wasm";
+                contentType = "application/wasm";
                 break;
         }
 
-        res.writeHeader("Content-Type", contentType + "; charset=utf-8");
+        res.writeHeader("Content-Type", contentType);
 
         if (file && fs.existsSync(file)) {
             res.writeStatus("200 OK").end(fs.readFileSync(file));
