@@ -357,7 +357,8 @@ Module.todo.push([() => {
                     frame.remove();
                     if (data instanceof ArrayBuffer) resolve(data);
                     else {
-                        alert("Failed to load or verify the WASM build. Check the console for details.");
+                        alert("Failed to load or verify the WASM build.");
+                        alert(data?.error || "Failed.")
                         reject(new Error(data?.error || "WASM fetch failed"));
                     }
                 };
