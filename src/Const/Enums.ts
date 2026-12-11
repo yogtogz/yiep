@@ -16,6 +16,7 @@ export const enum Color {
     EnemyTriangle = 9,
     EnemyPentagon = 10,
     EnemyCrasher = 11,
+    EnemyHexagon = 18,
     Neutral = 12,
     ScoreboardBar = 13,
     Box = 14,
@@ -23,7 +24,7 @@ export const enum Color {
     NecromancerSquare = 16,
     Fallen = 17,
 
-    kMaxColors = 18
+    kMaxColors = 19
 }
 
 /**
@@ -41,6 +42,7 @@ export const ColorsHexCode: Record<Color, number> = {
     [Color.EnemySquare]: 0xFFE869,
     [Color.EnemyTriangle]: 0xFC7677,
     [Color.EnemyPentagon]: 0x768DFC,
+    [Color.EnemyHexagon]: 0x35C5DB,
     [Color.EnemyCrasher]: 0xF177DD,
     [Color.Neutral]: 0xFFE869,
     [Color.ScoreboardBar]: 0x43FF91,
@@ -48,7 +50,7 @@ export const ColorsHexCode: Record<Color, number> = {
     [Color.EnemyTank]: 0xF14E54,
     [Color.NecromancerSquare]: 0xFCC376,
     [Color.Fallen]: 0xC0C0C0,
-    [Color.kMaxColors]: 0x000000
+    [Color.kMaxColors]: 0x000000,
 }
 
 /**
