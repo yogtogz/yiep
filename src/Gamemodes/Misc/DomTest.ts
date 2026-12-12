@@ -11,6 +11,7 @@ import { SandboxShapeManager } from "../Sandbox";
  * Sandbox Gamemode Arena
  */
 export default class SpikeboxArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "spike";
     /** Limits shape count to floor(12.5 * player count) */
     protected shapes: ShapeManager = new SandboxShapeManager(this);
 
