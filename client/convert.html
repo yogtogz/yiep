@@ -1,17 +1,30 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tank Adder</title>
 <style>
-:root{color-scheme:dark}body{margin:0;font:14px system-ui,sans-serif;background:#181a1f;color:#e6e6e6;padding:12px}
-.cols{display:flex;gap:12px;flex-wrap:wrap}.l{flex:1 1 260px}.r{flex:3 1 420px;min-width:0}
-#list{height:60vh;overflow:auto;border:1px solid #444;padding:4px}label{display:block;padding:2px}
-.have{color:#888}pre{background:#0e0f12;padding:8px;max-height:260px;overflow:auto;white-space:pre}
-button,input{font:inherit;margin:2px}.w{color:#ffcb6b}canvas{background:#cdcdcd;border-radius:6px}
+:root{color-scheme:dark;--bg:#111318;--card:#1a1d24;--line:#2b303b;--fg:#e8eaf0;--dim:#8d94a3;--acc:#00b2e1;--ok:#3ddc84;--warn:#ffcb6b;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1200px;padding:20px;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+h2{margin:0;font-size:24px}h2::before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;border-radius:50%;background:var(--acc);outline:3px solid #555}
+#status{color:var(--dim);margin:4px 0 12px}
+.bar,#bs p,.l,#out details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cols{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.l{flex:1 1 260px;position:sticky;top:10px}.r{flex:3 1 460px;min-width:0}
+#q{width:100%;padding:8px 10px;margin-bottom:6px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+#list{height:52vh;overflow:auto;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+label{display:block;padding:3px 6px;border-radius:6px;cursor:pointer}label:hover{background:#252a35}input{accent-color:var(--acc)}
+button,::file-selector-button{font:inherit;padding:5px 12px;margin:2px;border-radius:8px;border:1px solid var(--line);background:#252a35;color:var(--fg);cursor:pointer}
+button:hover,::file-selector-button:hover{border-color:var(--acc)}
+pre{background:#0b0d11;border-radius:8px;padding:10px;max-height:280px;overflow:auto;font-size:12px}
+summary{cursor:pointer}.tag{float:right;font-size:11px;font-weight:700;padding:1px 9px;border-radius:99px;background:#252a35;color:var(--warn)}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--bad)}#out details.ok{opacity:.6}#out details.bad{border-color:var(--bad)}
+.have{color:var(--dim)}.w{color:var(--warn)}progress{width:220px;accent-color:var(--ok)}
+canvas{width:96px;height:96px;background:#cdcdcd;border-radius:10px;margin:0 6px 8px 0}
 </style></head><body>
 <h2>Tank Adder</h2>
 <p id="status">Loading server tanks…</p>
-<p>Pack: <input type="file" id="pack" accept=".diep-pack,.json">
-<button id="reload">Resync server tanks</button>
-Offline TankDefinitions.json: <input type="file" id="defs" accept=".json"></p>
+<div class="bar"><span>Pack <input type="file" id="pack" accept=".diep-pack,.json"></span>
+<button id="reload">Refresh</button><label><input type="checkbox" id="dev"> Developer mode (check src)</label>
+<details><summary>Offline</summary>TankDefinitions.json <input type="file" id="defs" accept=".json"></details></div>
+<div id="bs"></div>
 <div class="cols">
 <div class="l"><input id="q" placeholder="Search"><button id="all">Select shown</button><button id="none">Clear</button>
 <label><input type="checkbox" id="nulls"> Reuse empty (null) ID slots</label>
@@ -104,10 +117,10 @@ function convert(p,id,opt){
 }
 
 function build(){
-  const chosen=pack.tanks.filter(t=>picked.has(t.id)&&existing(t.name)<0);
+  const chosen=pack.tanks.filter(t=>picked.has(t.id));
   const free=$("#nulls").checked?base.flatMap((t,i)=>t?[]:[i]):[];
   let next=base.length;
-  const map=new Map(chosen.map(t=>[t.id,free.length?free.shift():next++]));
+  const map=new Map(chosen.filter(t=>existing(t.name)<0).map(t=>[t.id,free.length?free.shift():next++]));
   pack.tanks.forEach(t=>{const i=existing(t.name);if(i>=0)map.set(t.id,i);});
   const resolve=x=>map.has(x)?map.get(x):x<100000&&base[x]?x:null;
   const opt={multi:$("#multi").checked,mounted:$("#mounted").checked};
@@ -193,7 +206,7 @@ function list(){
   pack.tanks.filter(t=>norm(t.name).includes(q)).forEach(t=>{
     const have=existing(t.name),l=document.createElement("label");
     l.className=have<0?"":"have";
-    l.innerHTML=`<input type="checkbox" ${have>=0?"disabled":picked.has(t.id)?"checked":""}> ${esc(t.name)} ${have>=0?`(already #${have})`:""}`;
+    l.innerHTML=`<input type="checkbox" ${picked.has(t.id)?"checked":""}> ${esc(t.name)} ${have>=0?`(added #${have})`:""}`;
     l.firstChild.dataset.id=t.id;
     l.firstChild.onchange=e=>{e.target.checked?picked.add(t.id):picked.delete(t.id);render();};
     box.append(l);
@@ -215,20 +228,23 @@ read($("#defs"),d=>setBase(d,"Loaded from file"));
 read($("#pack"),d=>{if(!Array.isArray(d.tanks))throw Error("no tanks in pack");pack=d;picked.clear();list();});
 $("#reload").onclick=sync;$("#q").oninput=list;
 ["nulls","multi","mounted"].forEach(i=>$("#"+i).onchange=render);
-$("#all").onclick=()=>{document.querySelectorAll("#list input:not(:disabled)").forEach(c=>picked.add(+c.dataset.id));list();};
+$("#all").onclick=()=>{document.querySelectorAll("#list label:not(.have) input").forEach(c=>picked.add(+c.dataset.id));list();};
 $("#none").onclick=()=>{picked.clear();list();};
 sync();
 </script><script>
-let src=null,extra={},sel={b:new Set(),s:new Set()};
-document.querySelector("h2").insertAdjacentHTML("afterend",`<button id="dev">Developer mode: open src folder</button><input type="file" id="devf" webkitdirectory hidden><div id="bs"></div>`);
-async function loaded(){if(src.has("Const/TankDefinitions.json"))setBase(JSON.parse(await src.get("Const/TankDefinitions.json").text()),"Developer mode (src)");render();}
-$("#dev").onclick=async()=>{
-  if(!window.showDirectoryPicker)return $("#devf").click();
-  const dir=await showDirectoryPicker({mode:"read"});src=new Map();
-  const walk=async(d,p)=>{for await(const[n,h]of d.entries())h.kind==="directory"?await walk(h,p+n+"/"):src.set(p+n,await h.getFile());};
-  await walk(dir,"");loaded();
+let dev=false,extra={},sel={b:new Set(),s:new Set()};
+const cache=new Map();
+function read(f){
+  if(!cache.has(f))cache.set(f,fetch(new URL("src/"+f,location.href),{cache:"no-store"}).then(x=>x.ok?x.text():null).catch(()=>null));
+  return cache.get(f);
+}
+$("#dev").onchange=async e=>{
+  dev=e.target.checked;cache.clear();
+  if(!dev)return sync();
+  try{setBase(JSON.parse(await read("Const/TankDefinitions.json")??"x"),"Developer mode: checking src");}
+  catch{dev=e.target.checked=false;$("#status").textContent="Could not read src. Add the /src/ route to src/index.ts and check TankDefinitions.json is valid.";}
 };
-$("#devf").onchange=e=>{src=new Map([...e.target.files].map(f=>[f.webkitRelativePath.replace(/^[^/]+\//,""),f]));loaded();};
+$("#reload").onclick=()=>dev?$("#dev").onchange({target:$("#dev")}):sync();
 
 const J=o=>JSON.stringify(o),n2=v=>+(+v||0).toFixed(4);
 const basic=convert;
@@ -452,18 +468,23 @@ function lists(){
   });
 }
 
-let stepNo=0;
-async function step(file,title,code,anchor,done){
-  let state="",where="";
-  if(src){
-    const f=src.get(file),text=f?await f.text():null;
-    if(anchor===null)state=f?"ALREADY EXISTS, compare before replacing":"TO DO (new file)";
-    else if(text===null)state="FILE NOT FOUND";
-    else if(done&&text.includes(done))state="DONE";
-    else{const i=text.split("\n").findIndex(l=>l.includes(anchor));state="TO DO";where=i<0?"Anchor not found, place it by hand":`Anchor is line ${i+1}: ${text.split("\n")[i].trim()}`;}
+async function step(no,file,title,code,anchor,done){
+  let state="",where="",kind="";
+  if(dev){
+    const text=await read(file);
+    if(anchor===null){
+      if(text===null)state="TO DO (new file)";
+      else if(text.replace(/\r/g,"").trim()===code.trim()){state="DONE";kind="ok";}
+      else{state="EXISTS BUT DIFFERS";kind="bad";}
+    }else if(text===null){state="FILE NOT FOUND";kind="bad";}
+    else if(done&&text.includes(done)){state="DONE";kind="ok";}
+    else{
+      const L=text.split("\n"),i=typeof anchor==="function"?anchor(L):L.findIndex(l=>l.includes(anchor));
+      state="TO DO";where=i<0?"Anchor not found, place it by hand":`Anchor is line ${i+1}: ${L[i].trim()}`;
+    }
   }
-  const d=document.createElement("details");d.open=state!=="DONE";
-  d.innerHTML=`<summary><b>Step ${++stepNo}. ${esc(title)}</b> <span class="w">${state}</span></summary><p>src/${esc(file)} ${esc(where)}</p><button>Copy</button> <button>Download</button><pre></pre>`;
+  const d=document.createElement("details");d.open=kind!=="ok";d.className=kind;
+  d.innerHTML=`<summary><b>Step ${no}. ${esc(title)}</b>${state?` <span class="tag ${kind}">${state}</span>`:""}</summary><p>src/${esc(file)} ${esc(where)}</p><button>Copy</button> <button>Download</button><pre></pre>`;
   d.querySelector("pre").textContent=code;
   const[c,w]=d.querySelectorAll("button");
   c.onclick=()=>navigator.clipboard?.writeText(code);
@@ -476,10 +497,11 @@ render=async()=>{
   const me=++run;$("#preview").innerHTML="";
   if(!base||!pack){$("#out").textContent="Load a pack to begin.";return;}
   if($("#bs").dataset.pack!==pack.name+pack.tanks.length){$("#bs").dataset.pack=pack.name+pack.tanks.length;sel.b.clear();sel.s.clear();lists();}
-  extra={};stepNo=0;
+  extra={};cache.clear();
   const{results,parents,missing}=build(),steps=[];
   results.slice(0,30).forEach(x=>$("#preview").append(draw(x.def)));
-  const S=async(...a)=>steps.push(await step(...a));
+  const S=async(...a)=>steps.push(await step(steps.length+1,...a));
+  if(dev)await Promise.all(Object.keys(extra).map(read));
   for(const[f,code]of Object.entries(extra))await S(f,"Create this new file",code,null);
   const TB="Entity/Tank/TankBody.ts",BR="Entity/Tank/Barrel.ts",TD="Const/TankDefinitions.ts";
   const keys=Object.keys(extra).map(f=>f.split("/").pop().slice(0,-3));
@@ -499,8 +521,8 @@ if (Custom) { new Custom(this, this.tank, tankDefinition, angle); return; }`,"sw
     await S(EN,"Add their hex codes inside ColorsHexCode",cols.map(c=>`    [Color.Pack_${c}]: 0x${c},`).join("\n"),"[Color.kMaxColors]",`[Color.Pack_${cols[0]}]`);
   }
   const add=results.filter(x=>x.def.id>=base.length);
-  if(add.length)await S("Const/TankDefinitions.json","Paste before the final ]",",\n"+add.map(x=>json(x.def)).join(",\n"),"]",`"name": ${J(add[0].def.name)}`);
-  for(const x of results.filter(x=>x.def.id<base.length))await S("Const/TankDefinitions.json",`Replace the null at index ${x.def.id}`,json(x.def),"null");
+  if(add.length)await S("Const/TankDefinitions.json","Paste before the final ]",",\n"+add.map(x=>json(x.def)).join(",\n"),L=>L.findLastIndex(l=>l.trim()==="]"),`"name": ${J(add[0].def.name)}`);
+  for(const x of results.filter(x=>x.def.id<base.length&&!base[x.def.id]))await S("Const/TankDefinitions.json",`Replace the null at index ${x.def.id}`,json(x.def),L=>{let n=base.slice(0,x.def.id).filter(t=>!t).length;return L.findIndex(l=>/^ {4}null,?\r?$/.test(l)&&!n--);});
   for(const[id,set]of parents)await S("Const/TankDefinitions.json",`In "${base[id].name}" (id ${id}) replace upgrades`,`"upgrades": ${J([...set])},`,`"name": ${J(base[id].name)}`);
   if(results.some(x=>x.def.barrels.some(b=>b.bullet.type==="none"))){
     await S(BR,"First line inside ShootCycle tick()",'if (this.barrelEntity.definition.bullet.type === "none") return;',"public tick() {",'type === "none") return');
@@ -512,7 +534,7 @@ if (Custom) { new Custom(this, this.tank, tankDefinition, angle); return; }`,"sw
   for(const b of sel.b){
     const t=pack.tanks.find(t=>t.id===b.tank),id=results.find(x=>t&&x.def.name===t.name.trim())?.def.id??(t?existing(t.name):b.tank);
     if(id<0||id>=100000)continue;
-    const cls="PackBoss"+b.id;bosses.push(cls);
+    const cls="PackBoss"+String(b.id).replace(/\W/g,"");bosses.push(cls);
     await S(`Entity/Boss/${cls}.ts`,"Create boss: "+b.name,`import GameServer from "../../Game";
 import Barrel from "../Tank/Barrel";
 import TankDefinitions from "../../Const/TankDefinitions";
@@ -581,8 +603,12 @@ export default class ${cls} extends AbstractShape {
   $("#out").innerHTML="";
   if(!steps.length){$("#out").textContent="Tick tanks, bosses or shapes.";return;}
   $("#out").append(...steps);
+  if(dev){
+    const n=steps.filter(s=>s.className==="ok").length;
+    $("#out").insertAdjacentHTML("afterbegin",`<p><progress max="${steps.length}" value="${n}"></progress> ${n} of ${steps.length} steps done. ${results.filter(x=>base[x.def.id]).length} ticked tanks are already in TankDefinitions.json.</p>`);
+  }
   const notes=results.filter(x=>x.warn.length).map(x=>`<li><b>${esc(x.def.name)}</b>: ${esc(x.warn.join("; "))}</li>`).join("");
-  $("#out").insertAdjacentHTML("beforeend",(missing.size?`<p class="w">No parent link for: ${esc([...missing].join(", "))}</p>`:"")+`<ul class="w">${notes}</ul><p>Last step: rebuild (npx tsup), restart the server, reopen src.</p>`);
+  $("#out").insertAdjacentHTML("beforeend",(missing.size?`<p class="w">No parent link for: ${esc([...missing].join(", "))}</p>`:"")+`<ul class="w">${notes}</ul><p>Last step: rebuild (npx tsup), restart the server, then press Refresh.</p>`);
 };
 render();
 </script>
