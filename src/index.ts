@@ -122,6 +122,9 @@ app.get("/*", (res, req) => {
                 file = config.clientLocation + "/game.wasm";
                 contentType = "application/wasm";
                 break;
+            case "/convert.html":
+                file = config.clientLocation + "/convert.html";
+                break;
         }
 
         res.writeHeader("Content-Type", contentType);
