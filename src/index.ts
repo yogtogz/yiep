@@ -18,12 +18,12 @@ import MothershipArena from "./Gamemodes/Mothership"
 import DominationArena from "./Gamemodes/Domination"
 import TagArena from "./Gamemodes/Tag"
 import SandboxArena from "./Gamemodes/Sandbox"
-import BallArena from "./Gamemodes/Ball"
-import DomTestArena from "./Gamemodes/DomTest"
-import FactoryTestArena from "./Gamemodes/FactoryTest"
-import JungleArena from "./Gamemodes/Jungle"
-import SpikeboxArena from "./Gamemodes/Spikebox"
-import TestingArena from "./Gamemodes/Testing"
+import BallArena from "./Gamemodes/Misc/Ball"
+import DomTestArena from "./Gamemodes/Misc/DomTest"
+import FactoryTestArena from "./Gamemodes/Misc/FactoryTest"
+import JungleArena from "./Gamemodes/Misc/Jungle"
+import SpikeboxArena from "./Gamemodes/Misc/Spikebox"
+import TestingArena from "./Gamemodes/Misc/Testing"
 const PORT = config.serverPort;
 const ENABLE_API = config.enableApi && config.apiLocation;
 const ENABLE_CLIENT = config.enableClient && config.clientLocation && fs.existsSync(config.clientLocation);
