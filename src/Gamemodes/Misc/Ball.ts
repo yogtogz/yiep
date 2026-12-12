@@ -37,7 +37,6 @@ export default class BallArena extends ArenaEntity {
     public constructor(game: GameServer) {
         super(game);
 
-        this.arenaData.values.flags |= ArenaFlags.canUseCheats;
         this.updateBounds(2500, 2500);
 
         const ball = new ObjectEntity(game);
