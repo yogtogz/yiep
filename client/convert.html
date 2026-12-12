@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tank Adder</title>
+<style>
+:root{color-scheme:dark}body{margin:0;font:14px system-ui,sans-serif;background:#181a1f;color:#e6e6e6;padding:12px}
+.cols{display:flex;gap:12px;flex-wrap:wrap}.l{flex:1 1 260px}.r{flex:3 1 420px;min-width:0}
+#list{height:60vh;overflow:auto;border:1px solid #444;padding:4px}label{display:block;padding:2px}
+.have{color:#888}pre{background:#0e0f12;padding:8px;max-height:260px;overflow:auto;white-space:pre}
+button,input{font:inherit;margin:2px}.w{color:#ffcb6b}canvas{background:#cdcdcd;border-radius:6px}
+</style></head><body>
+<h2>Tank Adder</h2>
+<p id="status">Loading server tanks…</p>
+<p>Pack: <input type="file" id="pack" accept=".diep-pack,.json">
+<button id="reload">Resync server tanks</button>
+Offline TankDefinitions.json: <input type="file" id="defs" accept=".json"></p>
+<div class="cols">
+<div class="l"><input id="q" placeholder="Search"><button id="all">Select shown</button><button id="none">Clear</button>
+<label><input type="checkbox" id="nulls"> Reuse empty (null) ID slots</label>
+<label><input type="checkbox" id="multi" checked> Copy barrels for numBullets</label>
+<label><input type="checkbox" id="mounted" checked> Keep barrels from body parts</label>
+<div id="list"></div></div>
+<div class="r"><div id="preview"></div><div id="out"></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let base=null,pack=null,picked=new Set();
+const STATS=["Movement Speed","Reload","Bullet Damage","Bullet Penetration","Bullet Speed","Body Damage","Max Health","Health Regen"];
+const r=v=>Math.round(v*1e6)/1e6, avg=(v,d)=>v==null?d:Array.isArray(v)?r((v[0]+v[1])/2):v;
+const norm=s=>String(s).trim().toLowerCase();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const existing=name=>base.findIndex(t=>t&&norm(t.name)===norm(name));
+
+function convert(p,id,opt){
+  const warn=new Set(),barrels=[],src=p.barrels||[],made=[];
+  let claim=false;
+  src.forEach((b,i)=>{
+    if(b.mountTurret!=null){warn.add("Turret barrels replaced by the stock auto turret (custom turret stats lost)");return;}
+    let angle=b.angle||0,size=b.distance??95,dist=b.startDistance||0,off=b.offset||0;
+    const move=(x,y)=>{dist+=x*Math.cos(angle)+y*Math.sin(angle);off+=-x*Math.sin(angle)+y*Math.cos(angle);};
+    if(b.mount!=null){
+      const m=src[b.mount];
+      if(m&&b.bulletType==="none"&&m.bulletType==="trap"){if(made[b.mount])made[b.mount].forEach(x=>x.addon="trapLauncher");return;}
+      if(m){const a=m.angle||0,c=(m.startDistance||0)+(m.distance??95)/2;move(Math.cos(a)*c-Math.sin(a)*(m.offset||0),Math.sin(a)*c+Math.cos(a)*(m.offset||0));}
+    }
+    if(b.mountPart!=null){
+      if(!opt.mounted)return;
+      const s=(p.bodyShapes||[]).filter(s=>s.collidable)[b.mountPart];
+      if(s){move(s.xOffset||0,s.yOffset||0);warn.add("Body-part barrels float at the part's position (template has no body parts)");}
+    }
+    const h=b.heightMultiplier??1,m=b.muzzleScale??1,width=r(42*h*(m<1?m:1));
+    let type=b.bulletType||"bullet";
+    const pr=(p.projectiles||[])[b.projectile]||{};
+    if(b.flags?.holdsRaised){type="necrodrone";claim=true;}
+    else if(type==="drone"&&pr.sides===0&&pr.barrels)type="minion";
+    else if(type==="drone"&&b.lifetime!=null&&pr.drone?.idle)type="swarm";
+    else if(type==="bullet"&&pr.barrels){
+      const n=pr.barrels.length;type=n===2?"skimmer":n<=1||/rocket/i.test(pr.name)?"rocket":"bullet";
+      warn.add(`Projectile "${pr.name}" with its own barrels became "${type}"`);
+    }
+    if(b.flags?.firesOnDeath){warn.add("Fire-on-death barrels removed");return;}
+    if(b.flags?.firesOnSecondary)warn.add("Right-click-only barrels fire on normal shoot");
+    if(pr.burst)warn.add("Burst projectiles are not supported");
+    if(pr.spin)warn.add("Spinning projectiles are not supported");
+    if(b.initialVelocityMultiplier!=null)warn.add("Initial velocity ignored");
+    if(Array.isArray(b.speedMultiplier))warn.add("Random speed ranges averaged");
+    if(b.color!=null||pr.color!=null)warn.add("Check custom / invisible colors");
+    const none=type==="none",drone=["drone","minion","necrodrone","swarm"].includes(type);
+    const d={angle:r(angle),offset:r(off),size:r(size),width,delay:b.delay||0,reload:b.reloadMultiplier??1,
+      recoil:none?0:b.recoilMultiplier??1,isTrapezoid:m!==1,trapezoidDirection:m<1?Math.PI:0,addon:null,
+      bullet:{type,sizeRatio:r((b.bulletSizeMultiplier??1)*h*42/width*(type==="trap"?0.8:1)),
+        health:b.penetrationMultiplier??1,damage:b.damageMultiplier??1,speed:avg(b.speedMultiplier,1),
+        scatterRate:b.spreadMultiplier??1,lifeLength:b.lifetime??(type==="trap"?8:drone&&type!=="swarm"?-1:1),
+        absorbtionFactor:b.knockbackMultiplier??1}};
+    if(dist)d.distance=r(dist);
+    if(typeof pr.sides==="number"&&pr.sides>0)d.bullet.sides=pr.sides;
+    if(typeof b.color==="number")d.color=b.color;
+    if(typeof pr.color==="number")d.bullet.color=pr.color;
+    if(drone){
+      d.droneCount=type==="necrodrone"?0:b.numDrones??(type==="swarm"?4294967295:6);
+      d.canControlDrones=b.droneControllable!==false&&pr.drone?.controllable!==false;
+    } else if(b.flags?.forceFire)d.forceFire=true;
+    const n=opt.multi&&!drone&&!none?b.numBullets||1:1;
+    made[i]=Array.from({length:n},()=>structuredClone(d));
+    barrels.push(...made[i]);
+  });
+  const shapes=(p.bodyShapes||[]).filter(s=>!s.collidable&&s.mountPart==null);
+  const hex=shapes.filter(s=>s.sides===6).length,tri=shapes.filter(s=>s.sides===3&&s.size>=60).length;
+  const turrets=(p.turrets||[]).length;
+  let post=tri>=4?"spike":hex>=2?"landmine":hex?(turrets?"autosmasher":"smasher"):null;
+  if(!post&&turrets)post=turrets>=7?"auto7":turrets>=5?"auto5":turrets>=3?"auto3":turrets===2?"auto2":"autoturret";
+  else if(turrets&&post!=="autosmasher")warn.add("Only one addon allowed: turrets dropped");
+  if(shapes.length&&!hex&&tri<4)warn.add("Decorative body shapes dropped");
+  if((p.bodyShapes||[]).some(s=>s.collidable))warn.add("Extra body parts (side circles, hitboxes, auras) dropped");
+  const body=p.body||{},inv=p.invisibility||{},sides=body.sides||1;
+  if(body.spinSpeed)warn.add("Body spin ignored");
+  const def={id,name:p.name.trim(),upgradeMessage:p.helpText||"",levelRequirement:p.minLevel||0,upgrades:[],
+    flags:{invisibility:inv.enabled===true,zoomAbility:!!p.scopeDistance,canClaimSquares:claim||!!p.raises,devOnly:false},
+    visibilityRateShooting:inv.lossOnAttack??0.23,visibilityRateMoving:inv.lossOnMovement??0.08,invisibilityRate:inv.gain??0.03,
+    fieldFactor:p.zoomMultiplier??1,absorbtionFactor:p.knockbackMultiplier??1,speed:p.speedMultiplier??1,
+    maxHealth:p.baseHealth??50,preAddon:null,postAddon:post,sides,borderWidth:15,barrels,
+    stats:STATS.map((n,i)=>({name:p.statNames?.[i]??n,max:p.statsMaxLevel?.[i]??7}))};
+  if(p.baseBodyDamage!=null)def.bodyDamage=p.baseBodyDamage-5;
+  if(body.size&&body.size!==50&&sides!==4)def.baseSizeOverride=body.size;
+  return {def,warn:[...warn]};
+}
+
+function build(){
+  const chosen=pack.tanks.filter(t=>picked.has(t.id)&&existing(t.name)<0);
+  const free=$("#nulls").checked?base.flatMap((t,i)=>t?[]:[i]):[];
+  let next=base.length;
+  const map=new Map(chosen.map(t=>[t.id,free.length?free.shift():next++]));
+  pack.tanks.forEach(t=>{const i=existing(t.name);if(i>=0)map.set(t.id,i);});
+  const resolve=x=>map.has(x)?map.get(x):x<100000&&base[x]?x:null;
+  const opt={multi:$("#multi").checked,mounted:$("#mounted").checked};
+  const parents=new Map(),missing=new Set();
+  const results=chosen.map(p=>{
+    const id=map.get(p.id),res=convert(p,id,opt);
+    const kids=[...(p.advancesInto||[]),...pack.tanks.filter(t=>t.upgradesFrom?.includes(p.id)).map(t=>t.id)];
+    res.def.upgrades=[...new Set(kids.map(resolve).filter(x=>x!=null))];
+    const from=[...(p.upgradesFrom||[]),...pack.tanks.filter(t=>t.advancesInto?.includes(p.id)).map(t=>t.id)];
+    from.forEach(f=>{
+      const pid=resolve(f);
+      if(pid==null){missing.add(pack.tanks.find(t=>t.id===f)?.name??"modern tank #"+f+" (not in pack or template)");return;}
+      if(base[pid]&&!base[pid].upgrades.includes(id)){if(!parents.has(pid))parents.set(pid,new Set(base[pid].upgrades));parents.get(pid).add(id);}
+      const sibling=chosen.find(t=>map.get(t.id)===pid);
+      if(sibling)(res.alsoFrom??=[]).push(pid);
+    });
+    return res;
+  });
+  results.forEach(x=>(x.alsoFrom||[]).forEach(pid=>{const d=results.find(y=>y.def.id===pid).def;if(!d.upgrades.includes(x.def.id))d.upgrades.push(x.def.id);}));
+  return {results,parents,missing};
+}
+
+function block(title,text){
+  const d=document.createElement("div");
+  d.innerHTML=`<h3>${title}</h3><button>Copy</button><pre></pre>`;
+  d.querySelector("pre").textContent=text;
+  d.querySelector("button").onclick=e=>navigator.clipboard?.writeText(text).then(()=>e.target.textContent="Copied",()=>e.target.textContent="Select the text and copy it");
+  $("#out").append(d);
+}
+const json=o=>JSON.stringify(o,null,4).replace(/^/gm,"    ");
+
+function draw(def){
+  const c=document.createElement("canvas");c.width=c.height=150;c.title=def.name;
+  const g=c.getContext("2d");g.translate(75,75);
+  const s=Math.min(.7,65/Math.max(65,...def.barrels.map(b=>b.size+Math.abs(b.distance||0)+Math.abs(b.offset))));g.scale(s,s);
+  g.lineWidth=5;g.strokeStyle="#555";
+  const paint=f=>{g.fillStyle=f;g.fill();g.stroke();};
+  const poly=(n,R,f)=>{g.beginPath();if(n<3)g.arc(0,0,R,0,7);else for(let i=0;i<n;i++)g.lineTo(R*Math.cos((i+.5)*6.2832/n),R*Math.sin((i+.5)*6.2832/n));g.closePath();paint(f);};
+  if(/smasher|landmine/.test(def.postAddon))poly(6,60,"#555");
+  if(def.postAddon==="spike")for(let i=0;i<4;i++){g.save();g.rotate(i*.52);poly(3,70,"#555");g.restore();}
+  def.barrels.forEach(b=>{
+    g.save();g.rotate(b.angle);g.translate(b.distance||0,b.offset);
+    const w=b.width/2,big=w*(b.isTrapezoid?1.75:1),a=b.trapezoidDirection?big:w,z=b.trapezoidDirection?w:big;
+    g.beginPath();g.moveTo(0,-a);g.lineTo(b.size,-z);g.lineTo(b.size,z);g.lineTo(0,a);g.closePath();paint("#999");g.restore();
+  });
+  poly(def.sides,def.sides===4?46:50,"#00b2e1");
+  if(/auto/.test(def.postAddon))poly(1,20,"#999");
+  return c;
+}
+
+function render(){
+  $("#out").innerHTML="";$("#preview").innerHTML="";
+  if(!base||!pack){$("#out").textContent="Load a pack to begin.";return;}
+  const {results,parents,missing}=build();
+  if(!results.length){$("#out").textContent="Tick tanks that are not already added.";return;}
+  results.slice(0,30).forEach(x=>$("#preview").append(draw(x.def)));
+  const add=results.filter(x=>x.def.id>=base.length),fill=results.filter(x=>x.def.id<base.length);
+  if(add.length)block("1. src/Const/TankDefinitions.json: paste before the final ]",",\n"+add.map(x=>json(x.def)).join(",\n"));
+  fill.forEach(x=>block(`Replace null number ${x.def.id+1} in the array (index ${x.def.id})`,json(x.def)));
+  parents.forEach((set,id)=>block(`In "${esc(base[id].name)}" (id ${id}), replace upgrades with`,`"upgrades": ${JSON.stringify([...set])},`));
+  block("2. Optional: src/Const/Enums.ts, inside enum Tank (put a comma after the current last entry)",
+    results.map(x=>`    ${x.def.name.normalize("NFD").replace(/[^A-Za-z0-9]/g,"").replace(/^(\d)/,"T$1")}_${x.def.id} = ${x.def.id},`).join("\n"));
+  const all=results.flatMap(x=>x.def.barrels);
+  if(all.some(b=>b.bullet.type==="none")){
+    block('Required once: src/Entity/Tank/Barrel.ts, first line inside ShootCycle tick()','if (this.barrelEntity.definition.bullet.type === "none") return;');
+    block('Required once: src/Const/TankDefinitions.ts, add to the end of projectileId','| "none"');
+  }
+  if(results.some(x=>x.def.baseSizeOverride))block("Required once: src/Entity/Tank/TankBody.ts, replace the this.baseSize line","this.baseSize = tank.baseSizeOverride ?? (tank.sides === 4 ? Math.SQRT2 * 32.5 : tank.sides === 16 ? Math.SQRT2 * 25 : 50);");
+  const notes=results.filter(x=>x.warn.length).map(x=>`<li><b>${esc(x.def.name)}</b>: ${esc(x.warn.join("; "))}</li>`).join("");
+  $("#out").insertAdjacentHTML("beforeend",(missing.size?`<p class="w">No parent link for: ${esc([...missing].join(", "))}</p>`:"")+(notes?`<h3>Check these</h3><ul class="w">${notes}</ul>`:""));
+  const merged=structuredClone(base);
+  parents.forEach((set,id)=>merged[id].upgrades=[...set]);
+  results.forEach(x=>merged[x.def.id]=x.def);
+  const a=document.createElement("a");a.textContent="Or download the whole merged TankDefinitions.json";a.style.color="#8cf";
+  a.download="TankDefinitions.json";a.href=URL.createObjectURL(new Blob([JSON.stringify(merged,null,4)],{type:"application/json"}));
+  $("#out").append(a);
+}
+
+function list(){
+  const box=$("#list");box.innerHTML="";
+  if(!base||!pack)return render();
+  const q=norm($("#q").value);
+  pack.tanks.filter(t=>norm(t.name).includes(q)).forEach(t=>{
+    const have=existing(t.name),l=document.createElement("label");
+    l.className=have<0?"":"have";
+    l.innerHTML=`<input type="checkbox" ${have>=0?"disabled":picked.has(t.id)?"checked":""}> ${esc(t.name)} ${have>=0?`(already #${have})`:""}`;
+    l.firstChild.dataset.id=t.id;
+    l.firstChild.onchange=e=>{e.target.checked?picked.add(t.id):picked.delete(t.id);render();};
+    box.append(l);
+  });
+  render();
+}
+function setBase(d,from){
+  if(!Array.isArray(d))throw Error("not a tank array");
+  base=d;const nulls=d.flatMap((t,i)=>t?[]:[i]);
+  $("#status").textContent=`${from}: ${d.length-nulls.length} tanks, next ID ${d.length}, empty slots: ${nulls.join(", ")||"none"}`;
+  list();
+}
+async function sync(){
+  try{const res=await fetch(new URL("api/tanks",location.href),{cache:"no-store"});if(!res.ok)throw Error(res.status);setBase(await res.json(),"Synced with server");}
+  catch(e){$("#status").textContent=`Could not reach api/tanks (${e.message}). Choose TankDefinitions.json instead.`;}
+}
+const read=(input,fn)=>input.onchange=async()=>{try{fn(JSON.parse(await input.files[0].text()));}catch(e){$("#status").textContent="Bad file: "+e.message;}};
+read($("#defs"),d=>setBase(d,"Loaded from file"));
+read($("#pack"),d=>{if(!Array.isArray(d.tanks))throw Error("no tanks in pack");pack=d;picked.clear();list();});
+$("#reload").onclick=sync;$("#q").oninput=list;
+["nulls","multi","mounted"].forEach(i=>$("#"+i).onchange=render);
+$("#all").onclick=()=>{document.querySelectorAll("#list input:not(:disabled)").forEach(c=>picked.add(+c.dataset.id));list();};
+$("#none").onclick=()=>{picked.clear();list();};
+sync();
+</script><script>
+let src=null,extra={},sel={b:new Set(),s:new Set()};
+document.querySelector("h2").insertAdjacentHTML("afterend",`<button id="dev">Developer mode: open src folder</button><input type="file" id="devf" webkitdirectory hidden><div id="bs"></div>`);
+async function loaded(){if(src.has("Const/TankDefinitions.json"))setBase(JSON.parse(await src.get("Const/TankDefinitions.json").text()),"Developer mode (src)");render();}
+$("#dev").onclick=async()=>{
+  if(!window.showDirectoryPicker)return $("#devf").click();
+  const dir=await showDirectoryPicker({mode:"read"});src=new Map();
+  const walk=async(d,p)=>{for await(const[n,h]of d.entries())h.kind==="directory"?await walk(h,p+n+"/"):src.set(p+n,await h.getFile());};
+  await walk(dir,"");loaded();
+};
+$("#devf").onchange=e=>{src=new Map([...e.target.files].map(f=>[f.webkitRelativePath.replace(/^[^/]+\//,""),f]));loaded();};
+
+const J=o=>JSON.stringify(o),n2=v=>+(+v||0).toFixed(4);
+const basic=convert;
+const hexes=()=>[...new Set((JSON.stringify(pack).match(/"#[0-9a-fA-F]{6}(ff|FF)?"/g)||[]).map(s=>s.slice(2,8).toUpperCase()))].sort();
+const colorId=c=>{const i=typeof c==="string"&&/^#([0-9a-f]{6})(ff)?$/i.test(c)?hexes().indexOf(c.slice(1,7).toUpperCase()):-1;return i<0?null:20+i;};
+const PART=`import LivingEntity from "../../Live";
+import ObjectEntity from "../../Object";
+import { BarrelBase } from "../TankBody";
+import { PhysicsFlags, PositionFlags } from "../../../Const/Enums";
+
+export interface PartOptions {
+    sides: number; size: number; x: number; y: number; angle: number; spin: number; color: number | null;
+    health?: number; regen?: number; damage?: number; knockback?: number;
+    aura?: { kind: string; amount: number; every: number; hitsShots?: boolean };
+}
+
+/** A body part that follows its tank, with its own health bar and optional aura. */
+export default class PackPart extends LivingEntity {
+    private ownerHash: number;
+    private tankId: unknown;
+    private spin = 0;
+    private down = 0;
+    private age = 0;
+    public constructor(private holder: any, private o: PartOptions) {
+        super(holder.game);
+        this.ownerHash = holder.hash;
+        this.tankId = holder._currentTank;
+        this.relationsData.values.owner = holder;
+        this.relationsData.values.team = holder.relationsData.values.team;
+        this.physicsData.values.sides = o.sides;
+        this.physicsData.values.size = o.size;
+        this.physicsData.values.absorbtionFactor = 0;
+        this.physicsData.values.pushFactor = o.knockback ?? 1;
+        this.physicsData.values.flags |= PhysicsFlags.noOwnTeamCollision;
+        this.positionData.values.flags |= PositionFlags.absoluteRotation;
+        this.styleData.values.color = o.color ?? holder.styleData.values.color;
+        this.damagePerTick = o.damage ?? 0;
+        if (o.health) {
+            this.healthData.values.health = this.healthData.values.maxHealth = o.health;
+        } else {
+            this.isPhysical = false;
+        }
+        if (o.aura) this.styleData.values.opacity = 0.25;
+        this.follow();
+    }
+    private follow() {
+        const at = this.holder.getWorldPosition();
+        const a = this.holder.positionData.values.angle, s = this.holder.physicsData.values.size / 50;
+        this.positionData.x = at.x + (this.o.x * Math.cos(a) - this.o.y * Math.sin(a)) * s;
+        this.positionData.y = at.y + (this.o.x * Math.sin(a) + this.o.y * Math.cos(a)) * s;
+        this.positionData.angle = a + this.o.angle + this.spin;
+        this.physicsData.size = this.o.size * s;
+    }
+    public onKill(killed: LivingEntity, weapon: LivingEntity) {
+        if (LivingEntity.isLive(this.holder)) this.holder.onKill(killed, weapon);
+    }
+    public applyPhysics() {
+        // Parts never drift. A destroyed part returns after 10 seconds.
+        if (this.o.health && this.down === 0 && this.healthData.values.health <= 0) {
+            this.down = 250;
+            this.isPhysical = false;
+            this.styleData.opacity = 0;
+        }
+    }
+    public tick(tick: number) {
+        const h = this.holder;
+        if (h.hash !== this.ownerHash || h.deletionAnimation || h._currentTank !== this.tankId) return this.destroy(false);
+        this.spin += this.o.spin;
+        this.follow();
+        if (this.down > 0) {
+            if (--this.down === 0) {
+                this.healthData.health = this.healthData.values.maxHealth;
+                this.isPhysical = true;
+                this.styleData.opacity = 1;
+            }
+            return;
+        }
+        super.tick(tick);
+        if (this.o.health && this.o.regen) {
+            this.healthData.health = Math.min(this.healthData.values.maxHealth, this.healthData.values.health + this.o.regen / 25);
+        }
+        if (this.o.aura && ++this.age % Math.max(1, Math.round(this.o.aura.every * 25)) === 0) this.pulse();
+    }
+    private pulse() {
+        const aura = this.o.aura!, heal = aura.kind === "heal", list = this.game.entities;
+        const team = this.relationsData.values.team, p = this.positionData.values;
+        for (let id = 0; id <= list.lastId; ++id) {
+            const e: any = list.inner[id];
+            if (!e || e.hash === 0 || e === this || !ObjectEntity.isObject(e) || !LivingEntity.isLive(e) || !e.isPhysical) continue;
+            if ((e.relationsData.values.team === team) !== heal) continue;
+            const isShot = e.relationsData.values.owner !== null && ObjectEntity.isObject(e.relationsData.values.owner);
+            if (isShot && (heal || !aura.hitsShots)) continue;
+            const at = e.getWorldPosition();
+            if (Math.hypot(at.x - p.x, at.y - p.y) > this.physicsData.values.size + e.physicsData.values.size) continue;
+            if (heal) e.healthData.health = Math.min(e.healthData.values.maxHealth, e.healthData.values.health + aura.amount);
+            else e.receiveDamage(this, aura.amount);
+        }
+    }
+}
+`;
+convert=(p,id,opt)=>{
+  const q=structuredClone(p),custom={};
+  (q.barrels||[]).forEach(b=>{const pr=p.projectiles?.[b.projectile];if((pr?.barrels||pr?.turrets)&&b.mountTurret==null){custom[b.projectile]=pr;b.color=1000+b.projectile;}});
+  (q.barrels||[]).forEach(b=>{const c=colorId(b.color);if(c!=null)b.color=c+500;});
+  const res=basic(q,id,opt),def=res.def;
+  def.barrels.forEach(d=>{if(d.color>=500&&d.color<1000){d.color-=500;d._keep=1;}});
+  const sub=list=>basic({name:"x",projectiles:p.projectiles,barrels:list.map(b=>({...b,flags:{...b.flags,firesOnDeath:false}}))},0,opt).def.barrels;
+  def.barrels.forEach(d=>{
+    if(typeof d.bullet.color==="number"&&d.bullet.color>=19)delete d.bullet.color;
+    if(!d._keep&&typeof d.color==="number"&&d.color>=19&&d.color<1000)delete d.color;
+    delete d._keep;
+    if(!(d.color>=1000))return;
+    const k=d.color-1000,pr=custom[k],key=`P${id}_${k}`;delete d.color;delete d.droneCount;
+    d.bullet.type=pr.base;if(pr.base==="drone")d.droneCount=p.barrels.find(b=>b.projectile===k).numDrones??6;
+    d.bullet.custom=key;
+    const all=(pr.barrels||[]).filter(b=>b.mountTurret==null),death=b=>b.flags?.firesOnDeath,cls={bullet:"Bullet",drone:"Drone",trap:"Trap"}[pr.base];
+    extra["Entity/Tank/Pack/"+key+".ts"]=`import Barrel from "../Barrel";
+import AutoTurret from "../AutoTurret";
+import ${cls} from "../Projectile/${cls}";
+import { InputFlags } from "../../../Const/Enums";
+import { BarrelDefinition, TankDefinition } from "../../../Const/TankDefinitions";
+import { Inputs } from "../../AI";
+import { BarrelBase } from "../TankBody";
+
+const barrels: BarrelDefinition[] = ${J(sub(all.filter(b=>!death(b))))} as any;
+const onDeath: BarrelDefinition[] = ${J(sub(all.filter(death)))} as any;
+
+export default class ${key} extends ${cls} {
+    public cameraEntity: any;
+    public reloadTime = 15;
+    public inputs!: Inputs;
+    public onKill(killed: any, weapon: any) { (this as any).tank.onKill?.(killed, weapon); }
+    private dying: Barrel[] = [];
+    private fired = false;
+    public constructor(barrel: Barrel, tank: BarrelBase, def: TankDefinition | null, angle: number) {
+        super(barrel, tank, def, angle);
+        this.cameraEntity = tank.cameraEntity;
+        this.reloadTime = tank.reloadTime;
+        this.scaleFactor = this.physicsData.values.size / 50;
+        this.inputs = (this as any).ai?.inputs ?? new Inputs();
+        this.inputs.flags |= InputFlags.leftclick;
+        for (const d of barrels) new Barrel(this as any, d).styleData.values.color = this.styleData.values.color;
+        ${(pr.turrets||[]).map((t,i)=>{const own=(pr.barrels||[]).filter(b=>b.mountTurret===i),bar=sub(own.map(b=>({...b,mountTurret:undefined})))[0];if(own.length>1)res.warn.push("Only the first barrel of each turret is kept");return `{ const t = new AutoTurret(this as any, ${bar?J(bar)+" as any":"undefined"}, ${t.baseSize??25});
+          t.positionData.values.x = ${n2(t.xOffset)}; t.positionData.values.y = ${n2(t.yOffset)};
+          t.ai.inputs.mouse.angle = ${n2(t.angle)}; }
+        `;}).join("")}for (const d of onDeath) { const b = new Barrel(this as any, d); b.tick = () => {}; this.dying.push(b); }
+    }
+    public get sizeFactor() { return this.physicsData.values.size / 50; }
+    public destroy(animate = true) {
+        if (!this.fired) { this.fired = true; for (const b of this.dying) b.shoot(); }
+        super.destroy(animate);
+    }
+    public tick(tick: number) {
+        this.reloadTime = (this as any).tank.reloadTime;
+        this.positionData.angle += ${n2(pr.spin)};
+        super.tick(tick);
+    }
+}
+`;
+    
+  });
+  const shapes=p.bodyShapes||[],turrets=p.turrets||[];
+  if(shapes.length||turrets.length){
+    const parts=shapes.filter(s=>s.collidable),lines=[];
+    let live=false;
+    shapes.forEach(s=>{
+      const m=s.mountPart!=null?parts[s.mountPart]:null,x=(s.xOffset||0)+(m?.xOffset||0),y=(s.yOffset||0)+(m?.yOffset||0);
+      if(s.collidable||s.aura){
+        live=true;
+        extra["Entity/Tank/Pack/PackPart.ts"]=PART;
+        lines.push(`new PackPart(owner, ${J({sides:s.sides<3?1:s.sides,size:s.size??50,x:n2(x),y:n2(y),angle:n2(s.angle),spin:n2(s.spinSpeed),color:colorId(s.color)??(s.color<19?s.color:null),health:s.health,regen:s.regen,damage:s.damage,knockback:s.knockback,aura:s.aura})});`);
+        return;
+      }
+      lines.push(`{ const g = this.createGuard(${s.sides<3?1:s.sides}, ${n2((s.size??50)/50)}, ${n2(s.angle)}, ${n2(s.spinSpeed)});
+          g.positionData.values.x = ${n2(x)}; g.positionData.values.y = ${n2(y)};
+          g.styleData.values.color = ${colorId(s.color)??(s.color<19?s.color:"(owner as any).styleData.values.color")};${s.star?"\n          g.styleData.values.flags |= StyleFlags.isStar;":""} }`);
+    });
+    turrets.forEach((t,i)=>{
+      const own=(p.barrels||[]).filter(b=>b.mountTurret===i),bar=sub(own.map(b=>({...b,mountTurret:undefined})))[0];
+      lines.push(`{ const t = new AutoTurret(owner, ${bar?J(bar)+" as any":"undefined"}, ${t.baseSize??25});
+          t.positionData.values.x = ${n2(t.xOffset)}; t.positionData.values.y = ${n2(t.yOffset)};
+          t.ai.inputs.mouse.angle = ${n2(t.angle)}; }`);
+      if(own.length>1)res.warn.push("Only the first barrel of each turret is kept");
+    });
+    def.postAddon="pack_"+id;
+    extra[`Entity/Tank/Pack/Parts${id}.ts`]=`import { Addon } from "../Addons";
+import AutoTurret from "../AutoTurret";${live?'\nimport PackPart from "./PackPart";':""}
+import { StyleFlags } from "../../../Const/Enums";
+import { BarrelBase } from "../TankBody";
+
+export default class Parts${id} extends Addon {
+    public constructor(owner: BarrelBase) {
+        super(owner);
+        ${lines.join("\n        ")}
+    }
+}
+`;
+    res.warn=res.warn.filter(w=>!/turret|addon|body shapes|body parts|Body-part/i.test(w));
+    if(live)res.warn.push("Body part regen, respawn (10s) and knockback values are estimates; test them");
+  }
+  res.warn=res.warn.filter(w=>!/own barrels|Fire-on-death/.test(w));
+  return res;
+};
+
+function lists(){
+  if(!pack)return;
+  $("#bs").innerHTML="";
+  [["b","Bosses",pack.bosses],["s","Shapes",pack.shapes]].forEach(([k,title,arr])=>{
+    const d=document.createElement("p");d.textContent=title+": ";
+    (arr||[]).forEach(o=>{
+      const l=document.createElement("label");l.style.display="inline-block";
+      l.innerHTML=`<input type="checkbox" ${sel[k].has(o)?"checked":""}> ${esc(o.name)} `;
+      l.firstChild.onchange=e=>{
+        e.target.checked?sel[k].add(o):sel[k].delete(o);
+        if(k==="b"&&e.target.checked){const t=pack.tanks.find(t=>t.id===o.tank);if(t)picked.add(t.id);}
+        list();
+      };
+      d.append(l);
+    });
+    $("#bs").append(d);
+  });
+}
+
+let stepNo=0;
+async function step(file,title,code,anchor,done){
+  let state="",where="";
+  if(src){
+    const f=src.get(file),text=f?await f.text():null;
+    if(anchor===null)state=f?"ALREADY EXISTS, compare before replacing":"TO DO (new file)";
+    else if(text===null)state="FILE NOT FOUND";
+    else if(done&&text.includes(done))state="DONE";
+    else{const i=text.split("\n").findIndex(l=>l.includes(anchor));state="TO DO";where=i<0?"Anchor not found, place it by hand":`Anchor is line ${i+1}: ${text.split("\n")[i].trim()}`;}
+  }
+  const d=document.createElement("details");d.open=state!=="DONE";
+  d.innerHTML=`<summary><b>Step ${++stepNo}. ${esc(title)}</b> <span class="w">${state}</span></summary><p>src/${esc(file)} ${esc(where)}</p><button>Copy</button> <button>Download</button><pre></pre>`;
+  d.querySelector("pre").textContent=code;
+  const[c,w]=d.querySelectorAll("button");
+  c.onclick=()=>navigator.clipboard?.writeText(code);
+  w.onclick=()=>{const a=document.createElement("a");a.download=file.split("/").pop();a.href=URL.createObjectURL(new Blob([code]));a.click();};
+  return d;
+}
+
+let run=0;
+render=async()=>{
+  const me=++run;$("#preview").innerHTML="";
+  if(!base||!pack){$("#out").textContent="Load a pack to begin.";return;}
+  if($("#bs").dataset.pack!==pack.name+pack.tanks.length){$("#bs").dataset.pack=pack.name+pack.tanks.length;sel.b.clear();sel.s.clear();lists();}
+  extra={};stepNo=0;
+  const{results,parents,missing}=build(),steps=[];
+  results.slice(0,30).forEach(x=>$("#preview").append(draw(x.def)));
+  const S=async(...a)=>steps.push(await step(...a));
+  for(const[f,code]of Object.entries(extra))await S(f,"Create this new file",code,null);
+  const TB="Entity/Tank/TankBody.ts",BR="Entity/Tank/Barrel.ts",TD="Const/TankDefinitions.ts";
+  const keys=Object.keys(extra).map(f=>f.split("/").pop().slice(0,-3));
+  const reg=(file,names,map,anchor)=>S(file,"Register generated files (paste under the imports)",names.map(k=>`import ${k} from "./Pack/${k}";`).join("\n")+`\n${map}`,anchor,`import ${names[0]} from`);
+  const parts=keys.filter(k=>k.startsWith("Parts")),proj=keys.filter(k=>/^P\d/.test(k));
+  if(parts.length)await reg(TB,parts,parts.map(k=>`(AddonById as any)["pack_${k.slice(5)}"] = ${k};`).join("\n"),'from "./Addons"');
+  if(proj.length){
+    await reg(BR,proj,`const PackProjectiles: Record<string, any> = { ${proj.join(", ")} };`,'from "./Projectile/');
+    await S(BR,"Spawn custom projectiles (paste above the switch)",`const Custom = PackProjectiles[(this.definition.bullet as any).custom];
+if (Custom) { new Custom(this, this.tank, tankDefinition, angle); return; }`,"switch (this.definition.bullet.type)","PackProjectiles[(");
+    await S(TD,"Add to interface BulletDefinition","    custom?: string;","export interface BulletDefinition","custom?: string");
+  }
+  const cols=hexes();
+  if(cols.length){
+    const EN="Const/Enums.ts";
+    await S(EN,"Add custom colors inside enum Color (above kMaxColors, check 20+ is unused)",cols.map((c,i)=>`    Pack_${c} = ${20+i},`).join("\n"),"kMaxColors = 19",`Pack_${cols[0]} =`);
+    await S(EN,"Add their hex codes inside ColorsHexCode",cols.map(c=>`    [Color.Pack_${c}]: 0x${c},`).join("\n"),"[Color.kMaxColors]",`[Color.Pack_${cols[0]}]`);
+  }
+  const add=results.filter(x=>x.def.id>=base.length);
+  if(add.length)await S("Const/TankDefinitions.json","Paste before the final ]",",\n"+add.map(x=>json(x.def)).join(",\n"),"]",`"name": ${J(add[0].def.name)}`);
+  for(const x of results.filter(x=>x.def.id<base.length))await S("Const/TankDefinitions.json",`Replace the null at index ${x.def.id}`,json(x.def),"null");
+  for(const[id,set]of parents)await S("Const/TankDefinitions.json",`In "${base[id].name}" (id ${id}) replace upgrades`,`"upgrades": ${J([...set])},`,`"name": ${J(base[id].name)}`);
+  if(results.some(x=>x.def.barrels.some(b=>b.bullet.type==="none"))){
+    await S(BR,"First line inside ShootCycle tick()",'if (this.barrelEntity.definition.bullet.type === "none") return;',"public tick() {",'type === "none") return');
+    await S(TD,"Add to the end of projectileId",'| "none"',"export type projectileId",'"none"');
+  }
+  if(results.some(x=>x.def.baseSizeOverride))await S(TB,"Replace the this.baseSize line","this.baseSize = tank.baseSizeOverride ?? (tank.sides === 4 ? Math.SQRT2 * 32.5 : tank.sides === 16 ? Math.SQRT2 * 25 : 50);","this.baseSize =","baseSizeOverride ?? (");
+
+  const bosses=[];
+  for(const b of sel.b){
+    const t=pack.tanks.find(t=>t.id===b.tank),id=results.find(x=>t&&x.def.name===t.name.trim())?.def.id??(t?existing(t.name):b.tank);
+    if(id<0||id>=100000)continue;
+    const cls="PackBoss"+b.id;bosses.push(cls);
+    await S(`Entity/Boss/${cls}.ts`,"Create boss: "+b.name,`import GameServer from "../../Game";
+import Barrel from "../Tank/Barrel";
+import TankDefinitions from "../../Const/TankDefinitions";
+import { AddonById } from "../Tank/Addons";
+import AbstractBoss from "./AbstractBoss";
+
+export default class ${cls} extends AbstractBoss {
+    public movementSpeed = 1;
+    public constructor(game: GameServer) {
+        super(game);
+        const tank = (TankDefinitions as any)[${id}];
+        this.nameData.values.name = ${J(b.name)};
+        this.reloadTime = 15 * Math.pow(0.914, ${b.statLevels?.[1]??7});
+        this.healthData.values.health = this.healthData.values.maxHealth = ${b.maxHealth??3000};
+        this.scoreReward = ${b.xpBounty??30000};
+        this.damagePerTick = ${b.damageOnTouch??10};
+        for (const d of tank.barrels) this.barrels.push(new Barrel(this, d));
+        const Extra = tank.postAddon && (AddonById as any)[tank.postAddon];
+        if (Extra) new Extra(this);
+        this.scale(${b.scale??Math.pow(1.01,74).toFixed(3)});
+    }
+}
+`,null);
+  }
+  if(bosses.length){
+    const BM="Misc/BossManager.ts";
+    await S(BM,"Import the bosses",bosses.map(c=>`import ${c} from "../Entity/Boss/${c}";`).join("\n"),"import Defender",`import ${bosses[0]}`);
+    await S(BM,"Add these inside the bossClasses [ ] list",", "+bosses.join(", "),"bossClasses",`, ${bosses[0]}`);
+  }
+
+  const shapes=[...sel.s];
+  for(const s of shapes){
+    const cls="PackShape_"+s.id.replace(/\W/g,"");
+    const color=colorId(s.color)??14;
+    await S(`Entity/Shape/${cls}.ts`,"Create shape: "+s.name,`import GameServer from "../../Game";
+import AbstractShape from "./AbstractShape";
+
+export default class ${cls} extends AbstractShape {
+    public constructor(game: GameServer) {
+        super(game);
+        this.nameData.values.name = ${J(s.name)};
+        this.healthData.values.health = this.healthData.values.maxHealth = ${s.maxHealth};
+        this.physicsData.values.size = ${s.size} * Math.SQRT1_2;
+        this.physicsData.values.sides = ${s.sides};
+        this.styleData.values.color = ${color};
+        this.physicsData.values.absorbtionFactor = ${s.knockbackMultiplier??0.5};
+        this.physicsData.values.pushFactor = ${s.knockbackOnTouch??8};
+        this.damagePerTick = ${s.damageOnTouch??4};
+        this.scoreReward = ${s.xpBounty};
+    }
+}
+`,null);
+  }
+  if(shapes.length){
+    const SM="Misc/ShapeManager.ts",name=s=>"PackShape_"+s.id.replace(/\W/g,"");
+    await S(SM,"Import the shapes",shapes.map(s=>`import ${name(s)} from "../Entity/Shape/${name(s)}";`).join("\n"),"import ",`import ${name(shapes[0])}`);
+    await S(SM,"Spawn them (paste below this line)",shapes.map(s=>`if (Math.random() < ${s.spawn?.densityMultiplier??0.001} && Math.max(Math.abs(x), Math.abs(y)) > rightX * ${s.spawn?.radiusMin??0}) {
+    const custom = new ${name(s)}(this.game);
+    custom.positionData.values.x = x;
+    custom.positionData.values.y = y;
+    custom.relationsData.values.owner = custom.relationsData.values.team = this.arena;
+    return custom;
+}`).join("\n"),"const leftX =",`new ${name(shapes[0])}(`);
+  }
+  if(me!==run)return;
+  $("#out").innerHTML="";
+  if(!steps.length){$("#out").textContent="Tick tanks, bosses or shapes.";return;}
+  $("#out").append(...steps);
+  const notes=results.filter(x=>x.warn.length).map(x=>`<li><b>${esc(x.def.name)}</b>: ${esc(x.warn.join("; "))}</li>`).join("");
+  $("#out").insertAdjacentHTML("beforeend",(missing.size?`<p class="w">No parent link for: ${esc([...missing].join(", "))}</p>`:"")+`<ul class="w">${notes}</ul><p>Last step: rebuild (npx tsup), restart the server, reopen src.</p>`);
+};
+render();
+</script>
+</body></html>
