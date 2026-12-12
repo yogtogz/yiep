@@ -13,6 +13,7 @@ import Client from "../../Client";
  * Sandbox Gamemode Arena
  */
 export default class FactoryTestArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "factory";
     /** Limits shape count to floor(12.5 * player count) */
     protected shapes: ShapeManager = new SandboxShapeManager(this);
 
