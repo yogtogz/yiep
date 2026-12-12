@@ -30,6 +30,7 @@ class CustomShapeManager extends SandboxShapeManager {
  * Ball Gamemode Arena
  */
 export default class BallArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "ball";
     /** Controller of all shapes in the arena. */
     protected shapes: CustomShapeManager = new CustomShapeManager(this);
 
