@@ -18,6 +18,12 @@ import MothershipArena from "./Gamemodes/Mothership"
 import DominationArena from "./Gamemodes/Domination"
 import TagArena from "./Gamemodes/Tag"
 import SandboxArena from "./Gamemodes/Sandbox"
+import BallArena from "./Gamemodes/Ball"
+import DomTestArena from "./Gamemodes/DomTest"
+import FactoryTestArena from "./Gamemodes/FactoryTest"
+import JungleArena from "./Gamemodes/Jungle"
+import SpikeboxArena from "./Gamemodes/Spikebox"
+import TestingArena from "./Gamemodes/Testing"
 const PORT = config.serverPort;
 const ENABLE_API = config.enableApi && config.apiLocation;
 const ENABLE_CLIENT = config.enableClient && config.clientLocation && fs.existsSync(config.clientLocation);
@@ -162,6 +168,12 @@ app.listen(PORT, (success) => {
     const domination = new GameServer(DominationArena, "Domination");
     const tag = new GameServer(TagArena, "Tag");
     const sandbox = new GameServer(SandboxArena, "Sandbox");
+    const ball = new GameServer(BallArena, "Ball (Exp)");
+    const domtest = new GameServer(DomTestArena, "DomTest (Exp)");
+    const factorytest = new GameServer(FactoryTestArena, "FactoryTest (Exp)");
+    const jungle = new GameServer(JungleArena, "Jungle (Exp)");
+    const spikebox = new GameServer(SpikeboxArena, "Spikebox (Exp)");
+    const testing = new GameServer(TestingArena, "Testing (Exp)");
 
     util.saveToLog("Servers up", "All servers booted up.", 0x37F554);
     util.log("Dumping endpoint -> gamemode routing table");
