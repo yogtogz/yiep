@@ -9,9 +9,15 @@ import Achievements from "./Const/Achievements";
 import { commandDefinitions } from "./Const/Commands";
 import { ColorsHexCode } from "./Const/Enums";
 
-import FFAArena from "./Gamemodes/FFA";
-import SandboxArena from "./Gamemodes/Sandbox";
-
+import FFAArena from "./Gamemodes/FFA"
+import Teams2Arena from "./Gamemodes/Team2"
+import Teams4Arena from "./Gamemodes/Team4"
+import MazeArena from "./Gamemodes/Maze"
+import SurvivalArena from "./Gamemodes/Survival"
+import MothershipArena from "./Gamemodes/Mothership"
+import DominationArena from "./Gamemodes/Domination"
+import TagArena from "./Gamemodes/Tag"
+import SandboxArena from "./Gamemodes/Sandbox"
 const PORT = config.serverPort;
 const ENABLE_API = config.enableApi && config.apiLocation;
 const ENABLE_CLIENT = config.enableClient && config.clientLocation && fs.existsSync(config.clientLocation);
@@ -148,6 +154,13 @@ app.listen(PORT, (success) => {
     //
     // NOTES(0): As of now, both servers run on the same process (and thread) here
     const ffa = new GameServer(FFAArena, "FFA");
+    const team2 = new GameServer(Teams2Arena, "2 Teams");
+    const team4 = new GameServer(Teams4Arena, "4 Teams");
+    const maze = new GameServer(MazeArena, "Maze");
+    const survival = new GameServer(SurvivalArena, "Survival");
+    const mothership = new GameServer(MothershipArena, "Mothership");
+    const domination = new GameServer(DominationArena, "Domination");
+    const tag = new GameServer(TagArena, "Tag");
     const sandbox = new GameServer(SandboxArena, "Sandbox");
 
     util.saveToLog("Servers up", "All servers booted up.", 0x37F554);
