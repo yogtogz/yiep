@@ -13,12 +13,12 @@ import TagArena from "./Gamemodes/Tag";
 import MothershipArena from "./Gamemodes/Mothership";
 import MazeArena from "./Gamemodes/Maze";
 import SandboxArena from "./Gamemodes/Sandbox";
-import BallArena from "./Gamemodes/Ball"
-import DomTestArena from "./Gamemodes/DomTest"
-import FactoryTestArena from "./Gamemodes/FactoryTest"
-import JungleArena from "./Gamemodes/Jungle"
-import SpikeboxArena from "./Gamemodes/Spikebox"
-import TestingArena from "./Gamemodes/Testing"
+import BallArena from "./Gamemodes/Misc/Ball"
+import DomTestArena from "./Gamemodes/Misc/DomTest"
+import FactoryTestArena from "./Gamemodes/Misc/FactoryTest"
+import JungleArena from "./Gamemodes/Misc/Jungle"
+import SpikeboxArena from "./Gamemodes/Misc/Spikebox"
+import TestingArena from "./Gamemodes/Misc/Testing"
 import { ClientBound } from "./Const/Enums";
 import { enableAchievements } from "./config";
 
