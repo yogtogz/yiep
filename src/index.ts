@@ -22,7 +22,6 @@ import BallArena from "./Gamemodes/Misc/Ball"
 import DomTestArena from "./Gamemodes/Misc/DomTest"
 import FactoryTestArena from "./Gamemodes/Misc/FactoryTest"
 import JungleArena from "./Gamemodes/Misc/Jungle"
-import SpikeboxArena from "./Gamemodes/Misc/Spikebox"
 import TestingArena from "./Gamemodes/Misc/Testing"
 const PORT = config.serverPort;
 const ENABLE_API = config.enableApi && config.apiLocation;
@@ -168,12 +167,11 @@ app.listen(PORT, (success) => {
     const domination = new GameServer(DominationArena, "Domination");
     const tag = new GameServer(TagArena, "Tag");
     const sandbox = new GameServer(SandboxArena, "Sandbox");
-    const ball = new GameServer(BallArena, "Ball (Exp)");
-    const domtest = new GameServer(DomTestArena, "DomTest (Exp)");
-    const factorytest = new GameServer(FactoryTestArena, "FactoryTest (Exp)");
-    const jungle = new GameServer(JungleArena, "Jungle (Exp)");
-    const spikebox = new GameServer(SpikeboxArena, "Spikebox (Exp)");
-    const testing = new GameServer(TestingArena, "Testing (Exp)");
+    //const ball = new GameServer(BallArena, "Ball (Exp)");
+    const domtest = new GameServer(DomTestArena, "Dominator Battle");
+    //const factorytest = new GameServer(FactoryTestArena, "FactoryTest (Exp)");
+    const jungle = new GameServer(JungleArena, "The Jungle");
+    const testing = new GameServer(TestingArena, "Test");
 
     util.saveToLog("Servers up", "All servers booted up.", 0x37F554);
     util.log("Dumping endpoint -> gamemode routing table");
