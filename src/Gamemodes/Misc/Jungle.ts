@@ -28,6 +28,7 @@ class JungleShapeManager extends SandboxShapeManager {
  * Sandbox Gamemode Arena
  */
 export default class JungleArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "jungle";
     /** Limits shape count to floor(12.5 * player count) */
     protected shapes: ShapeManager = new JungleShapeManager(this);
 
