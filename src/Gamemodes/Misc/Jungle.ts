@@ -8,6 +8,7 @@ import Client from "../../Client";
 import { TeamEntity } from "../../Entity/Misc/TeamEntity";
 import { Color } from "../../Const/Enums";
 import { SandboxShapeManager } from "../Sandbox";
+import MazeGenerator, { MazeGeneratorConfig } from "../../Misc/MazeGenerator";
 
 /**
  * Manage shape count
@@ -16,13 +17,22 @@ class JungleShapeManager extends SandboxShapeManager {
     protected spawnShape(): AbstractShape {
         const shape = super.spawnShape();
         shape.physicsData.values.size *= 2.6;
-        shape.healthData.values.health = (shape.healthData.values.maxHealth *= 4.3);
+        shape.healthData.values.health = (shape.healthData.values.maxHealth *= 8.6);
         shape.physicsData.values.absorbtionFactor /= 6;
-        shape.scoreReward *= 19
+        shape.scoreReward *= 2;
 
         return shape;
     }
 }
+
+const MAZE_CONFIG: MazeGeneratorConfig = {
+    size: 30,
+    baseSeedCount: 25,
+    seedCountVariation: 15,
+    turnChance: 0.2,
+    branchChance: 0.2,
+    terminationChance: 0.3
+};
 
 /**
  * Sandbox Gamemode Arena
@@ -33,13 +43,24 @@ export default class JungleArena extends ArenaEntity {
     protected shapes: ShapeManager = new JungleShapeManager(this);
 
     protected playerTeam: TeamEntity;
+    public mazeGenerator: MazeGenerator = new MazeGenerator(MAZE_CONFIG);
 
     public constructor(game: GameServer) {
         super(game);
 
         this.playerTeam = new TeamEntity(game, Color.TeamBlue);
 
-        this.updateBounds(2500, 2500);
+        this.updateBounds(15000, 15000);
+
+        // Generate and place walls
+        this.mazeGenerator.generate();
+        this.mazeGenerator.placeWalls(this);
+    }
+
+    public isValidSpawnLocation(x: number, y: number): boolean {
+        const { gridX, gridY } = this.mazeGenerator.getGridCell(this, x, y);
+        // Prevent tanks and shapes from spawning inside walls
+        return this.mazeGenerator.isCellOccupied(gridX, gridY) === false;
     }
 
     public spawnPlayer(tank: TankBody, client: Client): void {
@@ -52,7 +73,9 @@ export default class JungleArena extends ArenaEntity {
 
     public tick(tick: number) {
         const arenaSize = Math.floor(25 * Math.sqrt(Math.max(this.game.clients.size, 1))) * 100;
-        if (this.width !== arenaSize || this.height !== arenaSize) this.updateBounds(arenaSize, arenaSize);
+        if (this.width !== arenaSize || this.height !== arenaSize) {
+            this.updateBounds(arenaSize, arenaSize);
+        }
 
         super.tick(tick);
     }
