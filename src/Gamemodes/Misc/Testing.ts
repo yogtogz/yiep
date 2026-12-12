@@ -36,6 +36,18 @@ export default class TestingArena extends ArenaEntity {
         super(game);
 
         this.updateBounds(4000, 4000);
+        new FallenOverlord(game);
+          new FallenSpike(game);
+          new FallenBooster(game);
+          new Defender(game);
+          new Guardian(game);
+          new Summoner(game);
+          const bot = new AIPlayer(this, {
+            name: "Yiep Assistant",
+            startAtDefaultTank: true,
+            randomTank: true,
+            canLevelUp: true,
+        });
         setInterval(() => {
           new FallenOverlord(game);
           new FallenSpike(game);
