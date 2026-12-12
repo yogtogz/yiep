@@ -14,7 +14,7 @@ import { SandboxShapeManager } from "../Sandbox";
 const TEAM_COLORS = [Color.TeamBlue, Color.TeamRed, Color.TeamGreen, Color.TeamPurple];
 
 export default class DomTestArena extends ArenaEntity {
-    static override GAMEMODE_ID: string = "spike";
+    static override GAMEMODE_ID: string = "domtest";
     protected shapes: ShapeManager = new SandboxShapeManager(this);
 
     public teams: TeamEntity[] = [];
@@ -30,7 +30,6 @@ export default class DomTestArena extends ArenaEntity {
         }
 
         const spike = new Dominator(this, new TeamBase(game, this, 0, 0, 750, 750, false));
-        spike.nameData.flags &= ~NameFlags.hiddenName;
     }
 
     public decideTeam(client: Client): TeamEntity {
