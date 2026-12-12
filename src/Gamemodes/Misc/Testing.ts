@@ -10,12 +10,17 @@ import { ArenaFlags, Tank } from "../../Const/Enums";
 import Client from "../../Client";
 import FallenSpike from "../../Entity/Misc/Boss/FallenSpike";
 import FallenOverlord from "../../Entity/Boss/FallenOverlord";
+import FallenBooster from "../../Entity/Boss/FallenBooster";
+import Guardian from "../../Entity/Boss/Guardian";
+import Summoner from "../../Entity/Boss/Summoner";
+import Defender from "../../Entity/Boss/Defender";
+import { AI } from "../../Entity/AI";
 /**
  * Only spawns crashers
  */
 class ZeroShapeManager extends ShapeManager {
     protected get wantedShapes() {
-        return 0;
+        return 1;
     }
 }
 
@@ -31,11 +36,20 @@ export default class TestingArena extends ArenaEntity {
         super(game);
 
         this.updateBounds(4000, 4000);
-        this.arenaData.values.flags |= ArenaFlags.canUseCheats;
-        setTimeout(() => {
-            new FallenOverlord(game);
-            new FallenSpike(game);
-        }, 5000)
+        setInterval(() => {
+          new FallenOverlord(game);
+          new FallenSpike(game);
+          new FallenBooster(game);
+          new Defender(game);
+          new Guardian(game);
+          new Summoner(game);
+          const bot = new AIPlayer(this, {
+            name: "Yiep Assistant",
+            startAtDefaultTank: true,
+            randomTank: true,
+            canLevelUp: true,
+        });
+        }, 300000);
 
         // const tank1 = this.spawnTestTank(Tank.Booster);
         // const tank2 = this.spawnTestTank(Tank.Annihilator);
