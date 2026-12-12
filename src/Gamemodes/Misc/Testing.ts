@@ -80,7 +80,7 @@ export default class TestingArena extends ArenaEntity {
     }
 
     public spawnPlayer(tank: TankBody, client: Client): void {
-        tank.setTank(DevTank.Spectator);
+        tank.setTank(DevTank.Developer);
     }
 
     private spawnTestTank(id: Tank | DevTank) {
