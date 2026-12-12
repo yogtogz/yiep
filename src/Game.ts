@@ -17,7 +17,6 @@ import BallArena from "./Gamemodes/Misc/Ball"
 import DomTestArena from "./Gamemodes/Misc/DomTest"
 import FactoryTestArena from "./Gamemodes/Misc/FactoryTest"
 import JungleArena from "./Gamemodes/Misc/Jungle"
-import SpikeboxArena from "./Gamemodes/Misc/Spikebox"
 import TestingArena from "./Gamemodes/Misc/Testing"
 import { ClientBound } from "./Const/Enums";
 import { enableAchievements } from "./config";
@@ -44,7 +43,7 @@ class WSSWriterStream extends Writer {
 
 
 /** @deprecated */
-type DiepGamemodeID = "ffa" | "survival" | "teams" | "4teams" | "dom" | "tag" | "mot" | "maze" | "sandbox" | "ball" | "dom" | "factory" | "jungle" | "spike" | "test";
+type DiepGamemodeID = "ffa" | "survival" | "teams" | "4teams" | "dom" | "tag" | "mot" | "maze" | "sandbox" | "ball" | "dom" | "factory" | "jungle" | "test";
 const GamemodeToArenaClass: Record<DiepGamemodeID, (typeof ArenaEntity) | null> = {
     "ffa": FFAArena,
     "survival": SurvivalArena,
@@ -59,7 +58,6 @@ const GamemodeToArenaClass: Record<DiepGamemodeID, (typeof ArenaEntity) | null> 
     "dom": DomTestArena,
     "factory": FactoryTestArena,
     "jungle": JungleArena,
-    "spike": SpikeboxArena,
     "test": TestingArena
 }
 
