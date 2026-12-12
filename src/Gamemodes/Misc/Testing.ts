@@ -24,6 +24,7 @@ class ZeroShapeManager extends ShapeManager {
  * Testing Arena
  */
 export default class TestingArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "test";
     protected shapes: ShapeManager = new ZeroShapeManager(this);
 
     public constructor(game: GameServer) {
