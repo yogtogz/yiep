@@ -55,7 +55,7 @@ const GamemodeToArenaClass: Record<DiepGamemodeID, (typeof ArenaEntity) | null> 
     "maze": MazeArena,
     "sandbox": SandboxArena,
     "ball": BallArena,
-    "dom": DomTestArena,
+    "domtest": DomTestArena,
     "factory": FactoryTestArena,
     "jungle": JungleArena,
     "test": TestingArena
