@@ -186,10 +186,11 @@ export default class TankBody extends LivingEntity implements BarrelBase {
             this.styleData.color = this.normalColor;
             this.normalColor = undefined;
         }
-        if (tank.bossColor !== undefined) {
+        const look = tank.bossColor ?? (tank as any).bodyColor;
+        if (look !== undefined) {
             this.normalColor = this.styleData.values.color;
-            this.styleData.color = tank.bossColor;
-            if (camera.cameraData.values.level < 75) camera.setLevel(75);
+            this.styleData.color = look;
+            if (tank.bossColor !== undefined && camera.cameraData.values.level < 75) camera.setLevel(75);
         }
     }
 
