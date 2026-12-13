@@ -32,36 +32,18 @@ export default class TestingArena extends ArenaEntity {
     static override GAMEMODE_ID: string = "test";
     protected shapes: ShapeManager = new ZeroShapeManager(this);
 
+    public tick(tick: number) {
+        // Spawned here because the arena must exist first: one second in, then every 5 minutes of play
+        if (tick % 7500 === 25) {
+            for (const Boss of [FallenOverlord, FallenSpike, FallenBooster, Defender, Guardian, Summoner]) new Boss(this.game);
+        }
+        super.tick(tick);
+    }
+
     public constructor(game: GameServer) {
         super(game);
 
         this.updateBounds(4000, 4000);
-        new FallenOverlord(game);
-          new FallenSpike(game);
-          new FallenBooster(game);
-          new Defender(game);
-          new Guardian(game);
-          new Summoner(game);
-          const bot = new AIPlayer(this, {
-            name: "Yiep Assistant",
-            startAtDefaultTank: true,
-            randomTank: true,
-            canLevelUp: true,
-        });
-        setInterval(() => {
-          new FallenOverlord(game);
-          new FallenSpike(game);
-          new FallenBooster(game);
-          new Defender(game);
-          new Guardian(game);
-          new Summoner(game);
-          const bot = new AIPlayer(this, {
-            name: "Yiep Assistant",
-            startAtDefaultTank: true,
-            randomTank: true,
-            canLevelUp: true,
-        });
-        }, 300000);
 
         // const tank1 = this.spawnTestTank(Tank.Booster);
         // const tank2 = this.spawnTestTank(Tank.Annihilator);
@@ -92,6 +74,7 @@ export default class TestingArena extends ArenaEntity {
     }
 
     public spawnPlayer(tank: TankBody, client: Client): void {
+        if ((client as any).isBot) return super.spawnPlayer(tank, client);
         tank.setTank(DevTank.Developer);
     }
 
@@ -103,3 +86,4 @@ export default class TestingArena extends ArenaEntity {
         return testTank;
     }
 }
+
