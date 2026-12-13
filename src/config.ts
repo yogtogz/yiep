@@ -65,7 +65,7 @@ export const magicNum = (function magicNum(build: string) {
 })(buildHash);
 
 /** Amount of TICKs before the next boss spawn attempt */
-export const bossSpawningInterval = 45 * 60 * tps;
+export const bossSpawningInterval = 5 * 60 * tps;
 
 /** Amount of TICKs before the scoreboard update */
 export const scoreboardUpdateInterval = 1 * tps;
@@ -93,3 +93,4 @@ export const defaultAccessLevel: AccessLevel = AccessLevel.PublicAccess;
 
 /** Maximum level that player tanks can have. Default: 45 */
 export const maxPlayerLevel = 1500;
+
