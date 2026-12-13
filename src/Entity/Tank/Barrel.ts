@@ -1,3 +1,4 @@
+import { registry } from "../../Const/Registry";
 import * as util from "../../util";
 
 import Bullet from "./Projectile/Bullet";
@@ -140,7 +141,22 @@ export default class Barrel extends ObjectEntity {
 
         let projectile: ObjectEntity | null = null;
 
-        switch (this.definition.bullet.type) {
+        const custom = (this.definition.bullet as any).custom;
+
+        switch (custom?.make ? "modern" : this.definition.bullet.type as any) {
+            case "modern":
+                projectile = new custom.make(this, this.tank, tankDefinition, angle, custom);
+                break;
+            case "none":
+                break;
+            case "spawn": {
+                const { x, y } = this.tank.inputs.mouse;
+                registry.spawners.get((this.definition.bullet as any).spawn)?.(this.game, x, y);
+                break;
+            }
+            case "permwall":
+                new MazeWall(this.game.arena, Math.round(this.tank.inputs.mouse.x / 50) * 50, Math.round(this.tank.inputs.mouse.y / 50) * 50, 250, 250);
+                break;
             case "skimmer":
                 projectile = new Skimmer(this, this.tank, tankDefinition, angle, this.tank.inputs.attemptingRepel() ? -Skimmer.BASE_ROTATION : Skimmer.BASE_ROTATION);
                 break;
@@ -208,10 +224,12 @@ export default class Barrel extends ObjectEntity {
         this.relationsData.values.team = this.tank.relationsData.values.team;
 
         if (!this.tank.rootParent.deletionAnimation){
-            this.attemptingShot = this.tank.inputs.attemptingShot();
-            this.shootCycle.tick();
+            this.attemptingShot = this.definition.onSecondary ? this.tank.inputs.attemptingRepel() : this.tank.inputs.attemptingShot();
+            // Burst barrels only fire when their projectile explodes
+            if (!this.definition.burstOnly) this.shootCycle.tick();
         }
 
         super.tick(tick);
     }
 }
+
