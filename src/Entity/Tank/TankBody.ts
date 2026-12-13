@@ -14,6 +14,7 @@ import { Color, StyleFlags, StatCount, Tank, CameraFlags, Stat, InputFlags, Phys
 import { Entity } from "../../Native/Entity";
 import { NameGroup, ScoreGroup } from "../../Native/FieldGroups";
 import { Addon, AddonById } from "./Addons";
+import { attachModern } from "./Modern";
 import { getTankById, TankDefinition, visibilityRateDamage } from "../../Const/TankDefinitions";
 import { sendAchievementEvent } from "../../Const/Achievements";
 import { DevTank } from "../../Const/DevTankDefinitions";
@@ -50,6 +51,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
 
     /** Size of the tank at level 1. Defined by tank loader.  */
     public baseSize = 50;
+    private normalColor?: number;
     /** The definition of the currentTank */
     public definition: TankDefinition = getTankById(Tank.Basic) as TankDefinition;
     /** Reload time base, used for barrel's reloads. */
@@ -133,7 +135,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         }
 
         // Size ratios
-        this.baseSize = tank.baseSizeOverride ?? tank.sides === 4 ? Math.SQRT2 * 32.5 : tank.sides === 16 ? Math.SQRT2 * 25 : 50;
+        this.baseSize = tank.baseSizeOverride ?? (tank.sides === 4 ? Math.SQRT2 * 32.5 : tank.sides === 16 ? Math.SQRT2 * 25 : 50);
         this.physicsData.size = this.baseSize * this.scaleFactor;
         this.physicsData.absorbtionFactor = this.isInvulnerable ? 0 : tank.absorbtionFactor;
 
@@ -159,6 +161,8 @@ export default class TankBody extends LivingEntity implements BarrelBase {
             if (AddonConstructor) this.addons.push(new AddonConstructor(this));
         }
 
+        if ((tank as any).modern) attachModern(this, (tank as any).modern);
+
         // Yeah, yeah why not
         this.cameraEntity.cameraData.tankOverride = tank.name;
         camera.setFieldFactor(tank.fieldFactor);
@@ -175,6 +179,17 @@ export default class TankBody extends LivingEntity implements BarrelBase {
                     "class": id
                 });
             }
+        }
+
+        // Playable bosses have their own color and are sized for level 75
+        if (this.normalColor !== undefined) {
+            this.styleData.color = this.normalColor;
+            this.normalColor = undefined;
+        }
+        if (tank.bossColor !== undefined) {
+            this.normalColor = this.styleData.values.color;
+            this.styleData.color = tank.bossColor;
+            if (camera.cameraData.values.level < 75) camera.setLevel(75);
         }
     }
 
@@ -388,3 +403,4 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         });
     }
 }
+
