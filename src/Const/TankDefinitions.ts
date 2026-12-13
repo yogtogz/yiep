@@ -1,6 +1,8 @@
 import DevTankDefinitions, { DevTank } from "./DevTankDefinitions";
 import { Tank, Color } from "./Enums";
 import _TankDefinitions from "./TankDefinitions.json";
+import { loadModern } from "./ModernPack";
+import { addExtraTanks } from "./ExtraTanks";
 
 /** The types of post addons that exist in the game, by their id. */
 export type postAddonId = "dompronounced" | "auto5" | "auto3" | "autosmasher" | "spike" | "pronounced" | "smasher" | "landmine" | "autoturret" | "weirdspike" | "auto2" | "auto7" | "autorocket" | "spiesk"
@@ -10,7 +12,7 @@ export type preAddonId = "dombase" | "launcher"
 export type addonId = preAddonId | postAddonId;
 
 /** The types of projectiles in the game */
-export type projectileId = "bullet" | "drone" | "trap" | "necrodrone" | "minion" | "skimmer" | "rocket" | "swarm" | "flame" | "wall" | "croc";
+export type projectileId = "bullet" | "drone" | "trap" | "necrodrone" | "minion" | "skimmer" | "rocket" | "swarm" | "flame" | "wall" | "croc" | "permwall" | "spawn" | "none";
 
 /** The types of barrel addons that exist in the game */
 export type barrelAddonId = "trapLauncher" | "purplebarrel";
@@ -42,6 +44,8 @@ export interface BulletDefinition {
     color?: Color;
     /** Overrides number of sides for projectile. */
     sides?: number;
+    spawn?: string;
+    custom?: any;
 }
 
 /**
@@ -76,6 +80,8 @@ export interface BarrelDefinition {
     canControlDrones?: boolean;
     /** Whether or not the barrel should always shoot (Trapper Dominator, Defender). */
     forceFire?: boolean;
+    burstOnly?: boolean;
+    onSecondary?: boolean;
     /** Barrel color - by default this is set to the 'Barrel' color id. */
     color?: Color;
     /** The definition of the bullet that is shot from the barrel. */
@@ -147,6 +153,8 @@ export interface TankDefinition {
     borderWidth: number;
     /** Can be used to override the tank body's base size. */
     baseSizeOverride?: number;
+    bossColor?: Color;
+    modern?: any;
     /** The tank's barrels. */
     barrels: BarrelDefinition[];
     /** The tank's stat names and limits. */
@@ -156,7 +164,8 @@ export interface TankDefinition {
 /**
  * List of all tank definitions.
  */
-const TankDefinitions = _TankDefinitions as (TankDefinition | null)[] & Record<Tank, TankDefinition>;
+const TankDefinitions = loadModern(_TankDefinitions as any[]) as (TankDefinition | null)[] & Record<Tank, TankDefinition>;
+addExtraTanks(DevTankDefinitions, TankDefinitions);
 export default TankDefinitions;
 
 /**
@@ -176,3 +185,4 @@ export const getTankById = function (id: number): TankDefinition | null {
 export const getTankByName = function (tankName: string): TankDefinition | null {
     return TankDefinitions.find(tank => tank && tank.name === tankName) || DevTankDefinitions.find(tank => tank && tank.name === tankName) || null;
 }
+
