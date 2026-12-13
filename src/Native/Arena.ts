@@ -204,7 +204,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
 
         const players = this.getAlivePlayers();
         // Sorts them too DONT FORGET
-        this.updateScoreboard(players);
+        this.updateScoreboard(players.concat(this.bots.bots.map(bot => bot.tank).filter(tank => Entity.exists(tank))));
         
         if (players.length === 0 && this.state === ArenaState.CLOSING) {
             this.state = ArenaState.CLOSED;
