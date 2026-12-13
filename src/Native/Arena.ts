@@ -15,6 +15,7 @@ import { TeamEntity, TeamGroupEntity } from "../Entity/Misc/TeamEntity";
 import Client from "../Client";
 
 import { countdownDuration, factorySpawnChance, scoreboardUpdateInterval } from "../config";
+import BotManager from "../Misc/BotManager";
 
 export const enum ArenaState {
     /** Countdown, waiting for players screen */
@@ -58,6 +59,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
 
     /** Scoreboard leader */
     public leader: TankBody | null = null;
+    public bots = new BotManager(this);
 
     /** Controller of all shapes in the arena. */
     protected shapes = new ShapeManager(this);
@@ -367,5 +369,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
         }
 
         this.bossManager?.tick(tick);
+        this.bots.tick(tick);
     }
 }
+
