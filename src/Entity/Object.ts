@@ -174,17 +174,9 @@ export default class ObjectEntity extends Entity {
             // TODO: Implement this properly for all rectangles
             return false;
         } else if (isARect && !isBRect) {
-            // TODO: Check if this supports rotated rectangles properly
-            const dX = util.constrain(positionB.x, positionA.x - physicsA.size / 2, positionA.x + physicsA.size / 2) - positionB.x;
-            const dY = util.constrain(positionB.y, positionA.y - physicsA.width / 2, positionA.y + physicsA.width / 2) - positionB.y;
-
-            return dX*dX + dY*dY <= physicsB.size*physicsB.size
+            return rectTouchesCircle(positionA, physicsA, positionB, physicsB.size);
         } else if (physicsB.sides === 2 && physicsA.sides !== 2) {
-            // TODO: Check if this supports rotated rectangles properly
-            const dX = util.constrain(positionA.x, positionB.x - physicsB.size / 2, positionB.x + physicsB.size / 2) - positionA.x;
-            const dY = util.constrain(positionA.y, positionB.y - physicsB.width / 2, positionB.y + physicsB.width / 2) - positionA.y;
-
-            return dX*dX + dY*dY <= physicsA.size*physicsA.size;
+            return rectTouchesCircle(positionB, physicsB, positionA, physicsA.size);
         } else {
             const dX = positionA.x - positionB.x;
             const dY = positionA.y - positionB.y;
@@ -407,4 +399,15 @@ export default class ObjectEntity extends Entity {
             this.keepInArena();
         }
     }
+}
+
+
+/** Circle against a rectangle that may be rotated. */
+function rectTouchesCircle(rect: { x: number; y: number; angle: number }, shape: { size: number; width: number }, circle: { x: number; y: number }, radius: number) {
+    const cos = Math.cos(rect.angle), sin = Math.sin(rect.angle);
+    const x = (circle.x - rect.x) * cos + (circle.y - rect.y) * sin;
+    const y = (circle.y - rect.y) * cos - (circle.x - rect.x) * sin;
+    const dX = x - util.constrain(x, -shape.size / 2, shape.size / 2);
+    const dY = y - util.constrain(y, -shape.width / 2, shape.width / 2);
+    return dX * dX + dY * dY <= radius * radius;
 }
