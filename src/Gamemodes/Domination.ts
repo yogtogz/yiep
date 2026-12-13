@@ -105,9 +105,7 @@ export default class DominationArena extends ArenaEntity {
             if (dom.styleData.values.color === Color.Tank) this.arenaData.values.scoreboardColors[i as ValidScoreboardIndex] = Color.ScoreboardBar;
             else this.arenaData.values.scoreboardColors[i as ValidScoreboardIndex] = dom.styleData.values.color;
             this.arenaData.values.scoreboardNames[i as ValidScoreboardIndex] = dom.prefix || dom.nameData.values.name;
-            // TODO: Change id
-            // this.arenaData.values.scoreboardTanks[i as ValidScoreboardIndex] = dom['_currentTank'];
-            this.arenaData.values.scoreboardTanks[i as ValidScoreboardIndex] = -1
+                        this.arenaData.values.scoreboardTanks[i as ValidScoreboardIndex] = dom['_currentTank'];
             this.arenaData.values.scoreboardScores[i as ValidScoreboardIndex] = dom.healthData.values.health;
             this.arenaData.values.scoreboardSuffixes[i as ValidScoreboardIndex] = " HP";
         }
@@ -156,3 +154,4 @@ export default class DominationArena extends ArenaEntity {
         }
     }
 }
+
