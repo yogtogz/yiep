@@ -14,6 +14,9 @@ import MazeGenerator, { MazeGeneratorConfig } from "../../Misc/MazeGenerator";
  * Manage shape count
  */
 class JungleShapeManager extends SandboxShapeManager {
+    protected get wantedShapes() {
+        return 450;
+    }
     protected spawnShape(): AbstractShape {
         const shape = super.spawnShape();
         shape.physicsData.values.size *= 2.6;
@@ -71,12 +74,5 @@ export default class JungleArena extends ArenaEntity {
         if (client.camera) client.camera.relationsData.team = tank.relationsData.values.team;
     }
 
-    public tick(tick: number) {
-        const arenaSize = Math.floor(25 * Math.sqrt(Math.max(this.game.clients.size, 1))) * 100;
-        if (this.width !== arenaSize || this.height !== arenaSize) {
-            this.updateBounds(arenaSize, arenaSize);
-        }
-
-        super.tick(tick);
-    }
 }
+
