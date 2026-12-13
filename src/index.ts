@@ -1,3 +1,4 @@
+import DevTankDefinitions from "./Const/DevTankDefinitions";
 import * as fs from "fs";
 import { App, SHARED_COMPRESSOR, WebSocket, WebSocketBehavior } from "uWebSockets.js";
 import Client, { ClientWrapper } from "./Client";
@@ -82,19 +83,13 @@ app.ws("/*", {
 app.get("/*", (res, req) => {
     util.saveToVLog("Incoming request to " + req.getUrl());
     res.onAborted(() => {});
-    if (/^\/src\/(Const\/(Enums\.ts|TankDefinitions\.(ts|json))|Entity\/Tank\/(Barrel|TankBody)\.ts|Misc\/(Boss|Shape)Manager\.ts|Entity\/(Tank\/Pack\/|Boss\/PackBoss|Shape\/PackShape_)\w+\.ts)$/.test(req.getUrl())) {
-    const path = "." + req.getUrl();
-        if (!fs.existsSync(path)) res.writeStatus("404 Not Found").end();
-        else res.writeHeader("Content-Type", "text/plain; charset=utf-8").end(fs.readFileSync(path));
-        return;
-    }
     if (ENABLE_API && req.getUrl().startsWith(`/${config.apiLocation}`)) {
         switch (req.getUrl().slice(config.apiLocation.length + 1)) {
             case "/":
                 res.writeStatus("200 OK").end();
                 return;
             case "/tanks":
-                res.writeStatus("200 OK").end(JSON.stringify(TankDefinitions));
+                res.writeStatus("200 OK").end(JSON.stringify([...TankDefinitions, ...DevTankDefinitions]));
                 return;
             case "/servers":
                 res.writeStatus("200 OK").end(JSON.stringify(GameServer.games.map(({ gamemode, name }) => ({ gamemode, name }))));
@@ -189,3 +184,4 @@ process.on("uncaughtException", (error) => {
 
     throw error;
 });
+
