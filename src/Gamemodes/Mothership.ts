@@ -1,3 +1,4 @@
+import { AIState } from "../Entity/AI";
 import Client from "../Client";
 import { Color, ArenaFlags, TeamFlags, ValidScoreboardIndex } from "../Const/Enums";
 import Mothership from "../Entity/Misc/Mothership";
@@ -22,6 +23,22 @@ export default class MothershipArena extends ArenaEntity {
 
     /** Motherships in game */
     public motherships: Mothership[] = [];
+    public tick(tick: number) {
+        this.possessMotherships();
+        super.tick(tick);
+    }
+
+    private awaitingMothership = new Set<Client>();
+
+    private possessMotherships() {
+        for (const client of this.awaitingMothership) {
+            const player = client.camera?.cameraData.values.player;
+            if (!Entity.exists(player) || !TankBody.isTank(player)) continue;
+            this.awaitingMothership.delete(client);
+            const mothership = this.motherships.find(m => m.relationsData.values.team === player.relationsData.values.team);
+            if (mothership && mothership.ai.state !== AIState.possessed) client.possess(mothership.ai);
+        }
+    }
 
     /** Maps clients to their team */
     public playerTeamMap: WeakMap<Client, TeamEntity> = new WeakMap();
@@ -66,7 +83,8 @@ export default class MothershipArena extends ArenaEntity {
         const success = this.attemptFactorySpawn(tank);
         if (success) return; // This player was spawned from a factory instead
 
-        // TODO: Possess mothership if its unpossessed
+        // The mothership is handed over on the next tick, once the player exists
+        if (!(client as any).isBot) this.awaitingMothership.add(client);
         const { x, y } = this.findPlayerSpawnLocation();
 
         tank.positionData.values.x = x;
@@ -84,8 +102,7 @@ export default class MothershipArena extends ArenaEntity {
             if (mothership.styleData.values.color === Color.Tank) this.arenaData.values.scoreboardColors[i as ValidScoreboardIndex] = Color.ScoreboardBar;
             else this.arenaData.values.scoreboardColors[i as ValidScoreboardIndex] = mothership.styleData.values.color;
             this.arenaData.values.scoreboardNames[i as ValidScoreboardIndex] = isTeamATeam ? team.teamName : `Mothership ${i+1}`;
-            // TODO: Change id
-            this.arenaData.values.scoreboardTanks[i as ValidScoreboardIndex] = -1;
+                        this.arenaData.values.scoreboardTanks[i as ValidScoreboardIndex] = mothership['_currentTank'];
             this.arenaData.values.scoreboardScores[i as ValidScoreboardIndex] = mothership.healthData.values.health;
             this.arenaData.values.scoreboardSuffixes[i as ValidScoreboardIndex] = " HP";
         }
@@ -124,3 +141,4 @@ export default class MothershipArena extends ArenaEntity {
         this.updateScoreboard();
     }
 }
+
