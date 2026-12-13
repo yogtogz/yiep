@@ -18,9 +18,8 @@ export function color(c: any): number | undefined {
     return colorIds.get(hex);
 }
 
-function convertBarrels(list: any[], tank: any, depth: number) {
+function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (tank.bodyShapes || []).filter((s: any) => s.collidable)) {
     const made: any[][] = [], barrels: any[] = [], onDeath: any[] = [];
-    const parts = (tank.bodyShapes || []).filter((s: any) => s.collidable);
     list.forEach((b: any, i: number) => {
         if (b.mountTurret != null) return;
         const parent = b.mount != null ? list[b.mount] : null;
@@ -49,9 +48,10 @@ function convertBarrels(list: any[], tank: any, depth: number) {
         const drone = DRONES.includes(type);
 
         let custom: any;
-        if (depth < 3 && ["bullet", "drone", "trap"].includes(type) && (pr?.barrels || pr?.turrets || pr?.spin || pr?.burst)) {
-            const sub = convertBarrels(pr.barrels || [], tank, depth + 1);
-            custom = { base: type, burst: pr.burst, spin: pr.spin || 0, barrels: sub.barrels, onDeath: sub.onDeath, turrets: convertTurrets(pr, pr.barrels || [], tank, depth + 1) };
+        if (depth < 3 && ["bullet", "drone", "trap"].includes(type) && (pr?.barrels || pr?.turrets || pr?.spin || pr?.burst || pr?.parts)) {
+            const sub = convertBarrels(pr.barrels || [], tank, depth + 1, (pr.parts || []).filter((s: any) => s.collidable));
+            const bodies = (pr.parts || []).map((s: any) => ({ sides: s.sides < 3 ? 1 : s.sides, size: s.size ?? 50, x: s.xOffset || 0, y: s.yOffset || 0, color: color(s.color) }));
+            custom = { parts: bodies, base: type, burst: pr.burst, spin: pr.spin || 0, barrels: sub.barrels, onDeath: sub.onDeath, turrets: convertTurrets(pr, pr.barrels || [], tank, depth + 1) };
         }
         const speed = b.speedMultiplier ?? 1;
         const def: any = {
@@ -66,7 +66,7 @@ function convertBarrels(list: any[], tank: any, depth: number) {
                 scatterRate: b.spreadMultiplier ?? 1,
                 lifeLength: b.lifetime ?? (type === "trap" ? 8 : drone && type !== "swarm" ? -1 : 1),
                 absorbtionFactor: b.knockbackMultiplier ?? 1,
-                sides: pr?.sides > 0 ? pr.sides : undefined, color: color(pr?.color)
+                sides: pr?.sides > 0 ? pr.sides : pr?.sides === 0 ? 1 : undefined, color: color(pr?.color)
             }
         };
         if (drone) {
@@ -108,12 +108,13 @@ export function convertTank(t: any, id: number) {
                     sides: s.sides < 3 ? 1 : s.sides, size: s.size ?? 50,
                     x: (s.xOffset || 0) + (mount?.xOffset || 0), y: (s.yOffset || 0) + (mount?.yOffset || 0),
                     angle: s.angle || 0, spin: s.spinSpeed || 0, color: color(s.color) ?? (s.color == null ? 0 : null),
-                    star: !!s.star, above: !!s.aboveBody, order: s.order || 0, solid: !!(s.collidable || s.aura),
+                    star: !!s.star, fixed: !!s.fixedRotation, above: !!s.aboveBody, order: s.order || 0, solid: !!(s.collidable || s.aura),
                     health: s.collidable ? s.health : undefined, regen: s.regen, damage: s.damage, knockback: s.knockback, aura: s.aura
                 };
             })
         }
     };
+    if (color(body.color) !== undefined) def.bodyColor = color(body.color);
     if (t.baseBodyDamage != null) def.bodyDamage = t.baseBodyDamage - 5;
     if (body.size && body.size !== 50) def.baseSizeOverride = body.size;
     return def;
