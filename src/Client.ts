@@ -546,7 +546,17 @@ export default class Client {
         this.game.arena.spawnPlayer(tank, this); // Should be last
     }
 
+    private upgradeInfo = "";
+
     public tick(tick: number) {
+        // Upgrade menu: tell the client its tank and level when they change
+        const body = this.camera?.cameraData.values.player;
+        const alive = body instanceof TankBody && body.hash !== 0;
+        const tankNow = alive ? (body as TankBody).currentTank : 0, levelNow = alive ? this.camera!.cameraData.values.level : -1;
+        if (this.upgradeInfo !== tankNow + "," + levelNow) {
+            this.upgradeInfo = tankNow + "," + levelNow;
+            this.write().u8(0x20).vi(tankNow).vi(levelNow).send();
+        }
         // Handle client inputs.
         const movement: VectorAbstract = { x: 0, y: 0 };
 
