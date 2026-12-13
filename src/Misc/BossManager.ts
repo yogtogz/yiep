@@ -1,13 +1,9 @@
+import { registry } from "../Const/Registry";
 import ArenaEntity from "../Native/Arena";
 
 import AbstractBoss from "../Entity/Boss/AbstractBoss";
-import Guardian from "../Entity/Boss/Guardian";
-import Summoner from "../Entity/Boss/Summoner";
-import FallenOverlord from "../Entity/Boss/FallenOverlord";
-import FallenBooster from "../Entity/Boss/FallenBooster";
-import Defender from "../Entity/Boss/Defender";
 
-import { bossSpawningInterval } from "../config";
+import { bossSpawningInterval, tps } from "../config";
 import { VectorAbstract } from "../Physics/Vector";
 
 /**
@@ -19,7 +15,6 @@ export default class BossManager {
     /** The current boss spawned into the game */
     public boss: AbstractBoss | null = null;
     /** A random boss will be selected out of these. */
-    public bossClasses: typeof AbstractBoss[] = [Guardian, Summoner, FallenOverlord, FallenBooster, Defender];
 
     public constructor(arena: ArenaEntity) {
         this.arena = arena;
@@ -34,14 +29,9 @@ export default class BossManager {
     }
     
     public spawnBoss() {
-        const TBoss = this.bossClasses[Math.floor(Math.random() * this.bossClasses.length)];
-        this.boss = new TBoss(this.arena.game);
-        
+        const spawn = registry.autoBosses[Math.floor(Math.random() * registry.autoBosses.length)];
         const { x, y } = this.findBossSpawnLocation();
-        
-        this.boss.positionData.values.x = x;
-        this.boss.positionData.values.y = y;
-
+        this.boss = spawn(this.arena.game, x, y) as AbstractBoss;
         const deleteMixin = this.boss.delete.bind(this.boss); 
         this.boss.delete = () => {
             deleteMixin();
@@ -51,8 +41,9 @@ export default class BossManager {
     }
 
     public tick(tick: number) { 
-        if (tick >= 1 && (tick % bossSpawningInterval) === 0 && !this.boss) {
+        if (!this.boss && tick % bossSpawningInterval === 60 * tps) {
             this.spawnBoss();
         }
     }
 }
+
