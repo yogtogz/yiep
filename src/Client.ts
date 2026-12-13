@@ -349,6 +349,14 @@ export default class Client {
 
                 return;
             }
+            case 0x20 as ServerBound: {
+                const player = camera.cameraData.values.player;
+                if (!TankBody.isTank(player)) return;
+                const id: number = r.vi();
+                const next = getTankById(id);
+                if (getTankById(player.currentTank)?.upgrades.includes(id) && next && next.levelRequirement <= camera.cameraData.values.level) player.setTank(id);
+                return;
+            }
             case ServerBound.TankUpgrade: {
                 const player = camera.cameraData.values.player;
                 if (!TankBody.isTank(player)) return;
