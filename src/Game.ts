@@ -20,6 +20,7 @@ import JungleArena from "./Gamemodes/Misc/Jungle"
 import TestingArena from "./Gamemodes/Misc/Testing"
 import { ClientBound } from "./Const/Enums";
 import { enableAchievements } from "./config";
+import "./Misc/Spawner";
 
 /**
  * WriterStream that broadcasts to all of the game's WebSockets.
@@ -230,3 +231,4 @@ export default class GameServer {
         this.entities.postTick(this.tick);
     }
 }
+
