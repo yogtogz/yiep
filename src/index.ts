@@ -134,6 +134,10 @@ app.get("/*", (res, req) => {
                 file = config.clientLocation + "/game.wasm";
                 contentType = "application/wasm";
                 break;
+            case "/upgrades.js":
+                        file = config.clientLocation + "/upgrades.js";
+                        contentType = "application/javascript";
+                        break;
             case "/convert.html":
                 file = config.clientLocation + "/convert.html";
                 break;
