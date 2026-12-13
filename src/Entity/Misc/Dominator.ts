@@ -50,9 +50,7 @@ export default class Dominator extends TankBody {
 
         this.relationsData.values.team = arena;
         this.physicsData.values.size = Dominator.SIZE;
-        // TODO(ABC):
-        // Add setTeam method for this
-        this.styleData.values.color = Color.Neutral;
+        TeamEntity.setTeam(arena, this);
 
         this.ai = new AI(this, true);
         this.ai.inputs = inputs;
@@ -159,3 +157,4 @@ export default class Dominator extends TankBody {
         super.tick(tick);
     }
 }
+
