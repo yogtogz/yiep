@@ -1,3 +1,4 @@
+import { registry } from "../Const/Registry";
 import ArenaEntity from "../Native/Arena";
 import GameServer from "../Game";
 
@@ -36,6 +37,13 @@ export default class ShapeManager {
         const {x, y} = this.arena.findSpawnLocation();
         const rightX = this.arena.arenaData.values.rightX;
         const leftX = this.arena.arenaData.values.leftX;
+        for (const pack of registry.packShapes) {
+            if (Math.random() < pack.chance && Math.max(Math.abs(x), Math.abs(y)) > rightX * pack.radiusMin) {
+                const custom: AbstractShape = pack.spawn(this.game, x, y);
+                custom.scoreReward *= this.arena.shapeScoreRewardMultiplier;
+                return custom;
+            }
+        }
         if (Math.random() < 0.0008) {
             // Hexagon
             shape = new Hexagon(this.game);
@@ -106,3 +114,4 @@ export default class ShapeManager {
         }
     }
 }
+
