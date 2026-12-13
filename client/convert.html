@@ -5,45 +5,40 @@
 .cols{display:flex;gap:14px;flex-wrap:wrap}#list,.out{background:#1a1d24;border:1px solid #2b303b;border-radius:12px;padding:12px}
 #list{flex:1 1 260px;height:70vh;overflow:auto}.out{flex:3 1 420px}label{display:block;padding:3px;cursor:pointer}
 textarea{width:100%;box-sizing:border-box;height:58vh;margin-top:8px;background:#0b0d11;color:inherit;border:0;border-radius:8px;padding:10px;font:12px monospace}
-button,input{font:inherit;margin:2px;accent-color:#00b2e1}p label{display:inline}small{color:#8d94a3}
+button,input{font:inherit;margin:2px;accent-color:#00b2e1}.bar label{display:inline-block}small{color:#8d94a3}
 </style>
 <h2>Tank Picker</h2>
-<p><input type="file" id="pack" accept=".diep-pack,.json"> <input id="q" placeholder="Search"> <button id="all">Select shown</button><button id="none">Clear</button> <label><input type="checkbox" id="par" checked> Include pack parents</label></p>
-<div class="cols"><div id="list"></div><div class="out"><p id="info">Load your .diep-pack.</p><button id="copy">Copy</button><button id="dl">Download</button><textarea id="out" readonly></textarea></div></div>
+<p class="bar"><label>Pack <input type="file" id="pack" accept=".diep-pack,.json"></label> <label>Your TankDefinitions.json <input type="file" id="defs" accept=".json"></label></p>
+<p><input id="q" placeholder="Search"> <button id="all">Select all new</button><button id="none">Clear</button></p>
+<div class="cols"><div id="list"></div><div class="out"><p id="info">Load both files.</p><button id="copy">Copy</button><button id="dl">Download TankDefinitions.json</button><textarea id="out" readonly></textarea></div></div>
 <script>
 const $=s=>document.querySelector(s),picked=new Set();
-let tanks=[],have=new Set();
+let tanks=[],current=null,have=new Set(),text="";
 const norm=s=>String(s).trim().toLowerCase();
 function update(){
-  const byId=new Map(tanks.map(t=>[t.id,t])),ids=new Set(picked);
-  if($("#par").checked)for(const id of ids)for(const p of byId.get(id)?.upgradesFrom||[]){
-    const t=byId.get(p);if(t&&!have.has(norm(t.name)))ids.add(p);
-  }
-  const chosen=tanks.filter(t=>ids.has(t.id));
-  $("#out").value=chosen.map(t=>",\n"+JSON.stringify(t,null,4).replace(/^/gm,"    ")).join("");
-  const high=chosen.filter(t=>t.minLevel>45).length;
-  $("#info").textContent=`${chosen.length} tanks. Paste before the final ] in src/Const/TankDefinitions.json.`+(high?` ${high} need a level above 45.`:"");
+  const added=tanks.filter(t=>picked.has(t.id)&&!have.has(norm(t.name)));
+  text=current?JSON.stringify(current.concat(added),null,4):"";
+  $("#out").value=text;
+  $("#info").textContent=current?`${added.length} tanks added to your ${current.filter(Boolean).length}. Replace the whole of src/Const/TankDefinitions.json with this.`:"Load both files.";
 }
 function list(){
   const q=norm($("#q").value);$("#list").textContent="";
   for(const t of tanks.filter(t=>norm(t.name).includes(q))){
-    const l=document.createElement("label"),c=document.createElement("input");
-    c.type="checkbox";c.checked=picked.has(t.id);c.dataset.id=t.id;
+    const l=document.createElement("label"),c=document.createElement("input"),exists=have.has(norm(t.name));
+    c.type="checkbox";c.checked=picked.has(t.id)&&!exists;c.disabled=exists;
     c.onchange=()=>{c.checked?picked.add(t.id):picked.delete(t.id);update();};
     l.append(c," "+t.name.trim());
-    if(have.has(norm(t.name))){const s=document.createElement("small");s.textContent=" (in game)";l.append(s);c.dataset.have=1;}
+    if(exists){const s=document.createElement("small");s.textContent=" (already there)";l.append(s);}
     $("#list").append(l);
   }
   update();
 }
-$("#pack").onchange=async e=>{
-  try{tanks=JSON.parse(await e.target.files[0].text()).tanks;picked.clear();list();}
-  catch{$("#info").textContent="That file is not a pack.";}
-};
-$("#q").oninput=list;$("#par").onchange=update;
-$("#all").onclick=()=>{document.querySelectorAll("#list input:not([data-have])").forEach(c=>picked.add(+c.dataset.id));list();};
+const selectNew=()=>{picked.clear();tanks.filter(t=>!have.has(norm(t.name))).forEach(t=>picked.add(t.id));list();};
+const read=(input,fn)=>input.onchange=async()=>{try{fn(JSON.parse(await input.files[0].text()));selectNew();}catch(e){$("#info").textContent="Could not read that file: "+e.message;}};
+read($("#pack"),d=>{if(!Array.isArray(d.tanks))throw Error("it is not a pack");tanks=d.tanks;});
+read($("#defs"),d=>{if(!Array.isArray(d))throw Error("it is not a tank list");current=d;have=new Set(d.filter(Boolean).map(t=>norm(t.name)));});
+$("#q").oninput=list;$("#all").onclick=selectNew;
 $("#none").onclick=()=>{picked.clear();list();};
-$("#copy").onclick=()=>navigator.clipboard?.writeText($("#out").value);
-$("#dl").onclick=()=>{const a=document.createElement("a");a.download="picked-tanks.txt";a.href=URL.createObjectURL(new Blob([$("#out").value]));a.click();};
-fetch(new URL("api/tanks",location.href),{cache:"no-store"}).then(r=>r.json()).then(d=>{have=new Set(d.filter(Boolean).map(t=>norm(t.name)));list();}).catch(()=>{});
+$("#copy").onclick=()=>navigator.clipboard?.writeText(text);
+$("#dl").onclick=()=>{if(!text)return;const a=document.createElement("a");a.download="TankDefinitions.json";a.href=URL.createObjectURL(new Blob([text]));a.click();};
 </script>
