@@ -1,3 +1,4 @@
+import { registry } from "./Registry";
 import Client from "../Client"
 import { AccessLevel, maxPlayerLevel } from "../config";
 
@@ -54,6 +55,7 @@ export const enum CommandID {
     gameNeutral = "game_neutral",
     gameAchievement = "game_achievement",
     adminSummon = "admin_summon",
+    gameSpawn = "game_spawn",
     adminKillAll = "admin_kill_all",
     adminKillEntity = "admin_kill_entity",
     adminCloseArena = "admin_close_arena"
@@ -160,6 +162,13 @@ export const commandDefinitions = {
         description: "Increments the given achievement. Example usage: game_achievement \"Shiny!\"",
         permissionLevel: AccessLevel.FullAccess,
         isCheat: false
+    },
+    game_spawn: {
+        id: CommandID.gameSpawn,
+        usage: "[name] [?count]",
+        description: "Spawns shapes or bosses near you. Run it with no name to list them",
+        permissionLevel: AccessLevel.BetaAccess,
+        isCheat: true
     },
     admin_summon: {
         id: CommandID.adminSummon,
@@ -322,6 +331,18 @@ export const commandCallbacks = {
 
         sendAchievements(client, [achievement.hash]);
     },
+    game_spawn: (client: Client, nameArg: string = "", countArg: string = "1") => {
+        const spawn = registry.spawners.get(nameArg.toLowerCase().replace(/[^a-z0-9]/g, ""));
+        const player = client.camera?.cameraData.player;
+        const game = client.camera?.game;
+        if (!spawn) return "Can spawn: " + Array.from(registry.spawners.keys()).join(", ");
+        if (!game || !Entity.exists(player) || !ObjectEntity.isObject(player)) return;
+        const count = Math.min(50, Math.max(1, parseInt(countArg) || 1));
+        for (let i = 0; i < count; ++i) {
+            const angle = Math.random() * Math.PI * 2;
+            spawn(game, player.positionData.values.x + Math.cos(angle) * 500, player.positionData.values.y + Math.sin(angle) * 500);
+        }
+    },
     admin_summon: (client: Client, entityArg: string, countArg?: string, xArg?: string, yArg?: string) => {
         const count = countArg ? parseInt(countArg) : 1;
         let x = parseInt(xArg || "0", 10);
@@ -417,3 +438,4 @@ export const executeCommand = (client: Client, cmd: string, args: string[]) => {
         client.notify(response, 0x00FFA0, 5000, `cmd-callback${commandDefinition.id}`);
     }
 }
+
