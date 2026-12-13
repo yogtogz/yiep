@@ -1,0 +1,688 @@
+{
+ "shapes": [
+  {
+   "id": "custom_shape_1",
+   "name": "Heptagon",
+   "sides": 7,
+   "size": 150,
+   "maxHealth": 3000,
+   "xpBounty": 30000,
+   "damageOnTouch": 6,
+   "knockbackOnTouch": 10,
+   "knockbackMultiplier": 0.1,
+   "color": "#00E16E",
+   "ai": {
+    "floatSpeed": 0.05
+   },
+   "spawn": {
+    "densityMultiplier": 0.001
+   }
+  },
+  {
+   "id": "custom_shape_2",
+   "name": "Octagon",
+   "sides": 8,
+   "size": 200,
+   "maxHealth": 6000,
+   "xpBounty": 100000,
+   "damageOnTouch": 6,
+   "knockbackOnTouch": 10,
+   "knockbackMultiplier": 0.1,
+   "color": "#F177DD",
+   "ai": {
+    "floatSpeed": 0.05
+   },
+   "spawn": {
+    "densityMultiplier": 0.0001
+   }
+  },
+  {
+   "id": "custom_shape_3",
+   "name": "Hexagon",
+   "sides": 6,
+   "size": 100,
+   "maxHealth": 1500,
+   "xpBounty": 1500,
+   "damageOnTouch": 4,
+   "knockbackOnTouch": 10,
+   "knockbackMultiplier": 0.1,
+   "color": "#35c5db",
+   "ai": {
+    "floatSpeed": 0.05
+   },
+   "spawn": {
+    "radiusMin": 0.2,
+    "densityMultiplier": 0.004
+   }
+  }
+ ],
+ "bosses": [
+  {
+   "id": 1,
+   "tank": 100029,
+   "name": "Fallen Fighter",
+   "spawnMessage": "The Fallen Fighter has spawned!",
+   "neutralTeam": false,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true
+   },
+   "tankDef": {
+    "id": 100029,
+    "name": "Fallen Fighter",
+    "minLevel": 45,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "bulletType": "bullet",
+      "projectile": 0,
+      "recoilMultiplier": 0.2
+     },
+     {
+      "angle": 1.5707964,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.6
+     },
+     {
+      "angle": -1.5707964,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.6
+     },
+     {
+      "angle": 3.6651914000000003,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.15,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.5
+     },
+     {
+      "angle": 2.6179938,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.15,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "tank": 100030,
+   "name": "Fallen Pellet Shot",
+   "spawnMessage": "The Fallen Pellet Shot has spawned!",
+   "neutralTeam": false,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true
+   },
+   "tankDef": {
+    "id": 100030,
+    "name": "Fallen Pellet Shot",
+    "minLevel": 45,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "zoomMultiplier": 0.9,
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       1.08,
+       1.32
+      ],
+      "bulletSizeMultiplier": 0.56,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 3,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       0.99,
+       1.21
+      ],
+      "bulletSizeMultiplier": 0.63,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 1.8,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       0.9,
+       1.1
+      ],
+      "bulletSizeMultiplier": 0.7,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 0.75,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "heightMultiplier": 0.8095238,
+      "muzzleScale": 1.75,
+      "bulletType": "none",
+      "projectile": -1,
+      "order": -1
+     },
+     {
+      "distance": 65,
+      "heightMultiplier": 1.1904762,
+      "muzzleScale": 1.7500000000000002,
+      "bulletType": "none",
+      "projectile": -1,
+      "order": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "tank": 100031,
+   "name": "Weakened Arena Closer",
+   "spawnMessage": "The Weakened Arena Closer has arrived...",
+   "neutralTeam": false,
+   "maxHealth": 5000,
+   "xpBounty": 300000,
+   "damageOnTouch": 20,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true,
+    "minTargetLevel": 0,
+    "seesInvisible": true,
+    "onlyPlayers": true
+   },
+   "spawn": {
+    "weight": 0.1
+   },
+   "tankDef": {
+    "id": 100031,
+    "name": "Weakened Arena Closer",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "size": 67,
+     "color": 8
+    },
+    "baseHealth": 100000,
+    "baseBodyDamage": 10000,
+    "speedMultiplier": 3,
+    "zoomMultiplier": 0.5,
+    "knockbackMultiplier": 2,
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "distance": 85,
+      "heightMultiplier": 1.5,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 3,
+      "penetrationMultiplier": 3,
+      "speedMultiplier": 2,
+      "reloadMultiplier": 2,
+      "lifetime": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "tank": 100198,
+   "name": "Fallen Tank 27",
+   "spawnMessage": "9 Tanks have appeared... they all spawn 3 more tanks.",
+   "neutralTeam": false,
+   "maxHealth": 5000,
+   "xpBounty": 100000,
+   "scale": 3,
+   "damageOnTouch": 20,
+   "statLevels": [
+    7,
+    12,
+    12,
+    12,
+    12,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true,
+    "minTargetLevel": 0,
+    "brain": "bot",
+    "botSkill": 1,
+    "botRetreat": 0.5
+   },
+   "spawn": {
+    "to": 1,
+    "weight": 0.75
+   },
+   "tankDef": {
+    "id": 100198,
+    "name": "Fallen Tank 27",
+    "minLevel": 45,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "zoomMultiplier": 0.5,
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "drone",
+      "sides": 0,
+      "parts": [
+       {
+        "sides": 0,
+        "size": 50,
+        "yOffset": 150,
+        "collidable": true,
+        "order": 1,
+        "color": 17
+       },
+       {
+        "sides": 0,
+        "size": 50,
+        "yOffset": -150,
+        "collidable": true,
+        "order": 3,
+        "color": 17
+       }
+      ],
+      "barrels": [
+       {
+        "bulletType": "bullet",
+        "projectile": 1,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       },
+       {
+        "mountPart": 0,
+        "bulletType": "bullet",
+        "projectile": 1,
+        "order": 2,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       },
+       {
+        "mountPart": 1,
+        "bulletType": "bullet",
+        "projectile": 1,
+        "order": 4,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       }
+      ]
+     },
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "bulletType": "drone",
+      "projectile": 0,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 0,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 1,
+      "editor": {
+       "group": "Group"
+      },
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 1,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 15,
+      "editor": {
+       "group": "Group copy"
+      },
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 2,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 14,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 3,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 13,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 4,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 12,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 5,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 11,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 6,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 10,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 7,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 9,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     }
+    ],
+    "bodyShapes": [
+     {
+      "sides": 0,
+      "size": 50,
+      "yOffset": 150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 1,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "yOffset": -150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 2,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "yOffset": -150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 3,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 4,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 5,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "yOffset": 150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 6,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": -150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 7,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": 150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 8,
+      "color": 17
+     }
+    ]
+   }
+  }
+ ]
+}
