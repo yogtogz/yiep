@@ -201,7 +201,7 @@ Module.loadTankDefinitions = () => {
             { offset: 12, type: "u32", value: tank.id },
             { offset: 16, type: "cstr", value: tank.name.toString() || "" },
             { offset: 28, type: "cstr", value: tank.upgradeMessage.toString() || "" },
-            { offset: 40, type: "vector", value: { type: "u32", typeSize: 4, entries: tank.upgrades || [] } },
+            { offset: 40, type: "vector", value: { type: "u32", typeSize: 4, entries: [] } },
             { offset: 52, type: "vector", value: { type: "struct", typeSize: 100, entries: barrels } },
             { offset: 64, type: "u32", value: tank.levelRequirement || 0 },
             { offset: 76, type: "u8", value: Number(tank.sides === 4) },
