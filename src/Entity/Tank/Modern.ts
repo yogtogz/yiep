@@ -38,7 +38,8 @@ export function attachModern(owner: any, data: any) {
     });
     for (const s of data.shapes) {
         if (s.solid) { newPart(owner, s); continue; }
-        const g: any = new GuardObject(owner.game, owner, s.sides, s.size / 50, s.angle, s.spin);
+        const g: any = new GuardObject(owner.game, owner, s.sides, s.size / 50 * (s.sides === 1 ? Math.SQRT2 : 1), s.angle, s.spin);
+        if (!s.spin && !s.fixed) g.positionData.values.flags &= ~PositionFlags.absoluteRotation;
         g.positionData.values.x = s.x * owner.scaleFactor;
         g.positionData.values.y = s.y * owner.scaleFactor;
         g.styleData.values.color = s.color ?? owner.styleData.values.color;
@@ -63,11 +64,11 @@ function newPart(holder: any, options: any) {
             this.physicsData.values.sides = o.sides;
             this.physicsData.values.size = o.size;
             this.physicsData.values.absorbtionFactor = 0;
-            this.physicsData.values.pushFactor = o.knockback ?? 1;
+            this.physicsData.values.pushFactor = o.knockback || 0.1; // 0 would make the part untouchable
             this.physicsData.values.flags |= PhysicsFlags.noOwnTeamCollision;
             this.positionData.values.flags |= PositionFlags.absoluteRotation;
             this.styleData.values.color = o.color ?? holder.styleData.values.color;
-            this.damagePerTick = o.damage ?? 0;
+            this.damagePerTick = o.damage ?? holder.damagePerTick ?? 0;
             if (o.health) this.healthData.values.health = this.healthData.values.maxHealth = o.health;
             else this.isPhysical = false;
             if (o.aura) this.styleData.values.opacity = 0.25;
@@ -80,7 +81,7 @@ function newPart(holder: any, options: any) {
             this.positionData.x = at.x + (o.x * Math.cos(a) - o.y * Math.sin(a)) * s;
             this.positionData.y = at.y + (o.x * Math.sin(a) + o.y * Math.cos(a)) * s;
             this.positionData.angle = a + o.angle + spun;
-            this.physicsData.size = o.size * s;
+            this.physicsData.size = o.size * s * (o.sides > 2 ? Math.SQRT1_2 : 1);
         }
         public onKill(killed: any, weapon: any) {
             const holder = (this as any).holder;
@@ -151,6 +152,13 @@ function projectileClass(base: string): any {
             for (const d of data.barrels) new Barrel(self, d).styleData.values.color = self.styleData.values.color;
             self.dying = data.onDeath.map((d: any) => { return new Barrel(self, d); });
             for (const t of data.turrets) turret(self, t);
+            for (const p of data.parts || []) {
+                const g: any = new GuardObject(self.game, self, p.sides, p.size / 50 * (p.sides === 1 ? Math.SQRT2 : 1), 0, 0);
+                g.positionData.values.flags &= ~PositionFlags.absoluteRotation;
+                g.positionData.values.x = p.x * self.scaleFactor;
+                g.positionData.values.y = p.y * self.scaleFactor;
+                g.styleData.values.color = p.color ?? self.styleData.values.color;
+            }
             self.scale(1);
         }
         public get sizeFactor() { return (this as any).physicsData.values.size / 50; }
