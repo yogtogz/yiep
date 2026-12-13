@@ -1,12 +1,12 @@
-import type GameServer from "../Game";
-import { CameraEntity } from "../Native/Camera";
-import { Entity } from "../Native/Entity";
-import { Stat, StatCount } from "../Const/Enums";
-import { getTankById, TankDefinition } from "../Const/TankDefinitions";
-import tankJson from "../Const/Tanks.json"; // Adjust this path to your tank JSON file
-import TankBody from "./Tank/TankBody";
-import { AI, AIState, Inputs } from "./AI";
-import * as util from "../util";
+import type GameServer from "../../Game";
+import { CameraEntity } from "../../Native/Camera";
+import { Entity } from "../../Native/Entity";
+import { Stat, StatCount } from "../../Const/Enums";
+import TankDefinitions, { getTankById, TankDefinition } from "../../Const/TankDefinitions";
+
+import TankBody from "./TankBody";
+import { AI, AIState, Inputs } from "../AI";
+import * as util from "../../util";
 
 export interface AIPlayerOptions {
     /** Bot display name. Defaults to "Bot". */
@@ -37,6 +37,7 @@ export default class AIPlayer {
     public options: Required<AIPlayerOptions>;
 
     private _lastCheckedLevel = 1;
+    private heading = Math.random() * Math.PI * 2;
 
     public constructor(game: GameServer, options: AIPlayerOptions = {}) {
         this.game = game;
@@ -83,6 +84,12 @@ export default class AIPlayer {
         if (this.ai.state === AIState.idle) {
             this.ai.inputs.mouse.x += this.tank.positionData.values.x;
             this.ai.inputs.mouse.y += this.tank.positionData.values.y;
+            // Wander, and turn back before reaching the edge of the map
+            const { x, y } = this.tank.positionData.values;
+            const arena = this.game.arena;
+            if (Math.abs(x) > arena.width * 0.4 || Math.abs(y) > arena.height * 0.4) this.heading = Math.atan2(-y, -x);
+            else if (Math.random() < 0.01) this.heading = Math.random() * Math.PI * 2;
+            this.ai.inputs.movement.set({ x: Math.cos(this.heading), y: Math.sin(this.heading) });
         }
 
         if (this.options.canLevelUp) {
@@ -93,7 +100,7 @@ export default class AIPlayer {
     }
 
     public pickRandomTankFromJson() {
-        const allTanks = tankJson as TankDefinition[];
+        const allTanks = TankDefinitions.filter(Boolean) as TankDefinition[];
         const playableTanks = allTanks.filter((t) => !t.flags?.devOnly);
 
         if (playableTanks.length > 0) {
@@ -169,3 +176,4 @@ export default class AIPlayer {
         }
     }
 }
+
