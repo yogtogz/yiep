@@ -1,8 +1,8 @@
-// Upgrade menu: 3 per row, scrolls when it would pass the bottom of the screen.
+// Upgrade menu, starter picker, Leave/Cheats/Admin buttons and hotkeys (B: god mode, I: entity ID).
 // Must load before game_load.js so it can read the upgrade packet first.
 (() => {
     const PACKET = 0x20, NativeSocket = window.WebSocket;
-    let socket, tanks = new Map(), colors = {}, state = "";
+    let socket, starters = null, tanks = new Map(), colors = {}, state = "";
     const load = () => Promise.all(["api/tanks", "api/colors"].map(u => fetch(u).then(r => r.json()))).then(([t, c]) => {
         t.forEach((d, i) => d && tanks.set(d.id ?? i, d));
         colors = c;
@@ -14,20 +14,37 @@
             super(...args);
             this.addEventListener("message", e => {
                 const v = new Uint8Array(e.data);
-                if (v[0] !== PACKET) return;
-                e.stopImmediatePropagation(); // the game itself does not know this packet
+                if (v[0] !== PACKET && v[0] !== 0x21 && v[0] !== 0x22) return;
+                e.stopImmediatePropagation(); // the game itself does not know these packets
                 socket = this;
+                if (v[0] === 0x21) { // Kick Hammer: browsers only let scripts close tabs they opened
+                    window.close();
+                    return location.replace("about:blank");
+                }
                 let at = 1;
                 const read = () => {
                     let n = 0, shift = 0, byte;
                     do { byte = v[at++]; n |= (byte & 0x7f) << shift; shift += 7; } while (byte & 0x80);
-                    return (n >>> 1) ^ -(n & 1);
+                    return n >>> 0;
                 };
-                const tank = read(), level = read();
+                const signed = () => { const n = read(); return (n >>> 1) ^ -(n & 1); };
+                if (v[0] === 0x22) {
+                    const ids = Array.from({ length: read() }, signed);
+                    starters = ids;
+                    ready.then(() => show(0, 0));
+                    return;
+                }
+                const tank = signed(), level = signed(), cheat = signed();
                 state = tank + "," + level;
-                ready.then(() => { if (state === tank + "," + level) show(tank, level); });
+                if (level < 0) starters = null;
+                ready.then(() => {
+                    if (state !== tank + "," + level) return;
+                    if (tank >= 0) starters = null;
+                    show(tank, level);
+                    toolbar(level >= 0, !!cheat);
+                });
             });
-            this.addEventListener("close", () => show(0, -1));
+            this.addEventListener("close", () => { starters = null; show(0, -1); toolbar(false); });
         }
     };
 
@@ -96,28 +113,90 @@
         return canvas;
     }
 
-    let panel;
+    const el = (tag, props = {}, ...children) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+    };
+    const CSS = `.ui{position:fixed;z-index:50;font:bold 13px Ubuntu,sans-serif;color:#fff}
+.ui *{box-sizing:border-box;font:inherit}.ui b,.ui span,.ui h3{-webkit-text-stroke:3px #333;paint-order:stroke fill}
+#upg{top:70px;left:12px;display:grid;grid-template-columns:repeat(3,clamp(70px,12vmin,104px));gap:8px;max-height:calc(100vh - 290px);min-height:110px;overflow-y:auto;scrollbar-width:thin}
+#upg.start{top:50%;left:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,clamp(90px,16vmin,130px));max-height:80vh}
+#upg:empty{display:none}#upg h3{grid-column:1/-1;margin:0;text-align:center;font-size:24px}
+#upg button{position:relative;aspect-ratio:1;border:4px solid #555;border-radius:6px;padding:0;cursor:pointer;color:#fff;overflow:hidden}
+#upg button:hover{filter:brightness(1.12)}#upg canvas{width:100%;height:100%;object-fit:contain;padding:8px 8px 14px}
+#upg span{position:absolute;left:0;right:0;bottom:2px;font-size:12px;line-height:1.1;text-align:center}
+#bar{top:8px;left:12px;display:flex;gap:8px}
+#bar button{width:54px;height:54px;border:4px solid #555;border-radius:8px;background:#999;color:#fff;font-size:24px;cursor:pointer}
+#menu{top:70px;left:370px;width:300px;max-height:70vh;overflow:auto;background:#777e;border:4px solid #555;border-radius:8px;padding:10px}
+#menu button{margin:3px;padding:6px 10px;border:3px solid #555;border-radius:6px;background:#00b2e1;color:#fff;cursor:pointer}
+#menu input{width:calc(50% - 8px);margin:3px;padding:5px;border:3px solid #555;border-radius:6px;background:#eee;color:#222}`;
+
+    // Keep clicks on the menus from shooting in the game
+    const box = (id, parent = document.body) => {
+        const node = el("div", { id, className: "ui" });
+        for (const type of ["mousedown", "mouseup", "click", "touchstart", "touchend", "wheel", "keydown", "keyup"]) node.addEventListener(type, e => e.stopPropagation());
+        if (!document.getElementById("ui-css")) document.head.append(el("style", { id: "ui-css", textContent: CSS }));
+        parent.append(node);
+        return node;
+    };
+    const run = command => window.input?.execute(command);
+    const button = (text, action, title = text) => el("button", { textContent: text, title, onclick: e => { e.target.blur(); action(); } });
+
+    let panel, bar, menu, open = "";
     function show(tankId, level) {
-        const upgrades = (tanks.get(tankId)?.upgrades || []).map(id => tanks.get(id)).filter(t => t && t.levelRequirement <= level);
-        if (!panel) {
-            const style = document.createElement("style");
-            style.textContent = "#upg{position:fixed;top:8px;left:8px;z-index:50;display:grid;grid-template-columns:repeat(3,clamp(64px,11vmin,100px));gap:6px;max-height:calc(100vh - 140px);overflow-y:auto;scrollbar-width:thin;font:bold 11px Ubuntu,sans-serif}" +
-                "#upg:empty{display:none}#upg button{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;padding:3px;border:3px solid #555;border-radius:6px;color:#fff;cursor:pointer;overflow:hidden;text-shadow:0 0 3px #000,0 0 3px #000}" +
-                "#upg button:hover{filter:brightness(1.2)}#upg canvas{width:100%;flex:1;min-height:0}";
-            panel = document.createElement("div");
-            panel.id = "upg";
-            for (const type of ["mousedown", "mouseup", "click", "touchstart", "touchend", "wheel"]) panel.addEventListener(type, e => e.stopPropagation());
-            document.head.append(style);
-            document.body.append(panel);
-        }
-        const tints = ["#7adbf0", "#8ff06a", "#f08080", "#f0d96c", "#6c96f0", "#c38bf0"];
-        panel.replaceChildren(...upgrades.map((def, i) => {
-            const button = document.createElement("button"), label = document.createElement("span");
-            button.style.background = tints[i % tints.length];
-            label.textContent = def.name;
-            button.append(draw(def), label);
-            button.onclick = () => { button.blur(); send(def.id); };
-            return button;
+        const ids = starters || (tanks.get(tankId)?.upgrades || []).filter(id => tanks.get(id)?.levelRequirement <= level);
+        const list = level < 0 ? [] : ids.map(id => tanks.get(id)).filter(Boolean);
+        panel ||= box("upg");
+        panel.classList.toggle("start", !!starters);
+        const tints = ["#96faf5", "#b4fa96", "#fa9696", "#fae196", "#96b4fa", "#d296fa"];
+        panel.replaceChildren(...(starters && list.length ? [el("h3", { textContent: "Choose your tank" })] : []), ...list.map((def, i) => {
+            const node = el("button", {}, draw(def), el("span", { textContent: def.name }));
+            const tint = tints[i % tints.length];
+            node.style.background = `linear-gradient(${tint} 50%, color-mix(in srgb, ${tint} 75%, #000) 50%)`;
+            node.onclick = () => { node.blur(); send(def.id); };
+            return node;
         }));
     }
+
+    function toolbar(alive, cheat) {
+        bar ||= box("bar");
+        if (!cheat) openMenu("");
+        bar.replaceChildren(...(alive ? [button("\u21A9", () => location.reload(), "Leave"),
+            ...(cheat ? [button("\u2697", () => openMenu("cheats"), "Cheats"), button("\u26E8", () => openMenu("admin"), "Admin")] : [])] : []));
+        if (!alive) openMenu("");
+    }
+
+    function openMenu(name) {
+        open = open === name ? "" : name;
+        menu?.remove();
+        menu = null;
+        if (!open) return;
+        menu = box("menu");
+        const quick = (text, command) => button(text, () => run(command));
+        if (open === "cheats") {
+            menu.append(el("b", { textContent: "Cheats" }), el("br"), quick("God mode (B)", "game_godmode"), quick("Level 45", "game_set_level 45"),
+                quick("Level 75", "game_set_level 75"), quick("+33 stat points", "game_add_upgrade_points 33"), quick("+1M score", "game_set_score 1000000"),
+                quick("Developer tank", "game_set_tank Developer"), quick("Entity ID (I)", "game_get_id"));
+            return;
+        }
+        const row = (label, fields, make) => {
+            const inputs = fields.map(placeholder => el("input", { placeholder }));
+            menu.append(el("div", {}, ...inputs, button(label, () => run(make(...inputs.map(i => i.value.trim()))))));
+        };
+        menu.append(el("b", { textContent: "Admin (point at something and press I for its ID)" }));
+        row("Set tank of ID", ["ID", "Tank name"], (id, tank) => `admin_set_tank_id ${id} ${tank}`);
+        row("Set everyone's tank", ["Tank name"], tank => `admin_set_tank_all ${tank}`);
+        row("Spawn", ["Shape or boss", "Count"], (name, count) => `game_spawn ${name.replace(/ /g, "")} ${count || 1}`);
+        row("Kill all of name", ["Entity name"], name => `admin_kill_entity ${name}`);
+        row("Announce", ["Message"], text => `game_announce "${text}"`);
+        row("Run command", ["Any command"], command => command);
+        menu.append(quick("Kill all", "admin_kill_all"), quick("Close arena", "admin_close_arena"), quick("Show console", "con_toggle"));
+    }
+
+    window.addEventListener("keydown", e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === "INPUT" || !bar?.childElementCount) return;
+        if (e.code === "KeyB") run("game_godmode");
+        if (e.code === "KeyI") run("game_get_id");
+    }, true);
 })();
