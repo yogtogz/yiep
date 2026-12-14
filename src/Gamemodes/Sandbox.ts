@@ -1,49 +1,114 @@
+import { neural } from "../Misc/Neural";
+import Client from "../Client";
 import GameServer from "../Game";
 import ArenaEntity, { ArenaState } from "../Native/Arena";
+import { Entity } from "../Native/Entity";
+import TankBody from "../Entity/Tank/TankBody";
 
 import ShapeManager from "../Misc/ShapeManager";
-import { ArenaFlags } from "../Const/Enums";
+import { ArenaFlags, ClientBound } from "../Const/Enums";
+import { countdownDuration, scoreboardUpdateInterval } from "../config";
+
+const MIN_PLAYERS = 4; // 6 in Diep.io
+const SCORE_PER_TICK = 0.2;
 
 /**
  * Manage shape count
  */
-export class SandboxShapeManager extends ShapeManager {
+export class SurvivalShapeManager extends ShapeManager {
     protected get wantedShapes() {
-        let i = 0;
-        for (const client of this.game.clients) {
-            if (client.camera) i += 1;
-        }
-        return Math.floor(i * 12.5);
+        const ratio = Math.ceil(Math.pow(this.game.arena.width / 2500, 2));
+        return Math.floor(12.5 * ratio);
     }
 }
 
 /**
- * Sandbox Gamemode Arena
+ * Survival Gamemode Arena
  */
-export default class SandboxArena extends ArenaEntity {
-    static override GAMEMODE_ID: string = "sandbox";
-
+export default class SurvivalArena extends ArenaEntity {
+    static override GAMEMODE_ID: string = "survival";
+    
     /** Limits shape count to floor(12.5 * player count) */
-    protected shapes: ShapeManager = new SandboxShapeManager(this);
+    protected shapes: ShapeManager = new SurvivalShapeManager(this);
 
     public constructor(game: GameServer) {
         super(game);
+        this.shapeScoreRewardMultiplier = 3.0;
 
-        this.arenaData.values.flags |= ArenaFlags.canUseCheats;
-        this.state = ArenaState.OPEN; // Sandbox should start instantly, no countdown
-        this.game.enableAchievements = false;
+        this.arenaData.values.flags &= ~ArenaFlags.gameReadyStart;
+        this.arenaData.values.playersNeeded = MIN_PLAYERS;
 
-        this.setSandboxArenaSize(0);
+        this.setSurvivalArenaSize(0);
     }
-    
-    public setSandboxArenaSize(playerCount: number) {
+
+    public updateArenaState() {
+        const players = this.getAlivePlayers();
+        const aliveCount = players.length;
+
+        this.setSurvivalArenaSize(aliveCount);
+
+        if ((this.game.tick % scoreboardUpdateInterval) === 0) {
+            // Sorts them too DONT FORGET
+            this.updateScoreboard(players);
+        }
+
+        if (aliveCount <= 1 && this.state === ArenaState.OPEN) {
+            /*
+            this.game.broadcast()
+            .u8(ClientBound.Notification)
+            .stringNT(`${players[0]?.nameData.values.name || "an unnamed tank"} HAS WON THE GAME!`)
+            .u32(0x000000)
+            .float(-1)
+            .stringNT("").send();
+            */
+
+            neural.gameOver(this, tank => tank === players[0]);
+            this.state = ArenaState.OVER;
+            this.close();
+        }
+
+        if (aliveCount === 0 && this.state === ArenaState.CLOSING) {
+            this.state = ArenaState.CLOSED;
+
+            // This is a one-time, end of life event, so we just use setTimeout
+            setTimeout(() => {
+                this.game.end();
+            }, 5000);
+            return;
+        }
+    }
+
+    public setSurvivalArenaSize(playerCount: number) {
         const arenaSize = Math.floor(25 * Math.sqrt(Math.max(playerCount, 1))) * 100;
         this.updateBounds(arenaSize, arenaSize);
     }
 
-    public tick(tick: number) {
-        this.setSandboxArenaSize(this.game.clients.size);
+    public manageCountdown() {
+        if (this.state === ArenaState.COUNTDOWN) {
+            this.arenaData.playersNeeded = MIN_PLAYERS - this.game.clientsAwaitingSpawn.size;
+            if (this.arenaData.values.playersNeeded <= 0) {
+                this.arenaData.flags |= ArenaFlags.gameReadyStart;
+            } else {
+                this.arenaData.ticksUntilStart = countdownDuration; // Reset countdown
+                if (this.arenaData.flags & ArenaFlags.gameReadyStart) this.arenaData.flags &= ~ArenaFlags.gameReadyStart;
+            }
+        }
+        super.manageCountdown();
+    }
 
+    public onGameStarted() {
+        super.onGameStarted();
+
+        this.setSurvivalArenaSize(this.game.clientsAwaitingSpawn.size);
+        this.arenaData.flags |= ArenaFlags.noJoining; // No joining once the game has started, and also no respawns
+    }
+
+    public tick(tick: number) {
+        for (const client of this.game.clients) {
+            const camera = client.camera;
+            if (camera && Entity.exists(camera.cameraData.values.player)) camera.addScore(SCORE_PER_TICK);
+        }
         super.tick(tick);
     }
 }
+
