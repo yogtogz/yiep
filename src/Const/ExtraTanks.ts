@@ -29,14 +29,13 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
 
     const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
     const shapeNames = ["Square", "Triangle", "Pentagon", "Alpha Pentagon", "Hexagon"];
-    const shapes = shapeNames.map(n => spawner(n, key(n), 1));
+    const shapes = shapeNames.map(n => spawner(n, key(n), 0.2));
     for (const s of (PackContent as any).shapes) {
-        const taken = shapeNames.some(n => key(n) === key(s.name));
-        shapes.push(spawner((taken ? "Pack " : "") + s.name, (taken ? "pack" : "") + key(s.name), 3));
+        if (!shapeNames.some(n => key(n) === key(s.name))) shapes.push(spawner(s.name, key(s.name), 0.2));
     }
     const builtIn = ["Guardian", "Summoner", "Fallen Overlord", "Fallen Booster", "Defender", "Fallen AC", "Fallen Spike", "Fallen Mega Trapper"];
     const packNames = (PackContent as any).bosses.map((b: any) => b.name);
-    const bossSpawners = [...builtIn, ...packNames].map(n => spawner(n, key(n), 8));
+    const bossSpawners = [...builtIn, ...packNames].map(n => spawner(n, key(n), 0.5));
 
     // Playable bosses
     const boss = (name: string, color: Color, barrels: any[], extra: any = {}) =>
@@ -82,6 +81,29 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
     const shapeSpawner = add("Shape Spawner", { upgrades: shapes });
     const bossSpawner = add("Boss Spawner", { upgrades: bossSpawners });
     developer.upgrades.push(add("Spawners", { upgrades: [shapeSpawner, bossSpawner] }), permBuilder, add("Bosses", { upgrades: bosses }));
+    // Experimental: toys for developers
+    const special = (name: string, fields: any) => add(name, { modern: { shapes: [], turrets: [] }, maxHealth: 500, ...fields });
+    const part = (fields: any) => ({ sides: 1, size: 50, x: 0, y: 0, angle: 0, spin: 0, color: Color.Box, opacity: 1, order: 0, ...fields });
+    const aura = (size: number, kind: string, amount: number, every: number) => part({ size, opacity: 0.2, color: Color.Border, aura: { kind, amount, every, hitsShots: true } });
+    const spread = (count: number, make: any) => Array.from({ length: count }, (_, i) => ({ ...make, angle: (Math.PI * 2 * i) / count, delay: i / count }));
+    const blast = spread(20, barrel(70, 30, { speed: 1.2, damage: 2, lifeLength: 0.6 }, { burstOnly: true }));
+    const toys = [
+        spawner("Neural Network Player", "neural", 4),
+        special("Kick Hammer", {
+            kickHammer: true, speed: 1.4, barrels: [barrel(150, 18, { type: "none" })],
+            modern: { turrets: [], shapes: [part({ sides: 4, size: 55, x: 165, color: Color.EnemyTank, collidable: true, damage: 60, knockback: 1, order: 1 })] }
+        }),
+        special("Black Hole", { bodyColor: Color.Border, modern: { turrets: [], shapes: [aura(450, "pull", 1.5, 0.04), aura(130, "damage", 6, 0.2)] } }),
+        special("Nuke", {
+            barrels: [barrel(105, 70, { sizeRatio: 1.4, health: 40, damage: 5, speed: 0.7, lifeLength: 1.2, custom: { base: "bullet", spin: 0.1, barrels: [], onDeath: blast, turrets: [], burst: { onExpire: true, onDestroyed: true, onSecondary: true } } }, { reload: 6, recoil: 5 })]
+        }),
+        special("Bullet Hell", { barrels: spread(24, barrel(85, 18, { damage: 0.6, speed: 0.8 }, { reload: 0.6 })) }),
+        special("Blink", { blink: true, speed: 1.6, barrels: [barrel(95, 42, { damage: 3, speed: 1.6 }, { reload: 0.5 })] })
+    ];
+    developer.upgrades.push(add("Experimental", { upgrades: toys }));
+    // Hidden tank worn while picking a starter
+    add("Choosing", { speed: 0, flags: { invisibility: true, zoomAbility: false, canClaimSquares: false, devOnly: true }, visibilityRateShooting: 0, visibilityRateMoving: 0, invisibilityRate: 1, fieldFactor: 1 });
+
     // Developer upgrades are never level locked
     for (const t of dev) {
         t.levelRequirement = 0;
