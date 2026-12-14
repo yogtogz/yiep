@@ -9,34 +9,46 @@ button,input{font:inherit;margin:2px;accent-color:#00b2e1}.bar label{display:inl
 </style>
 <h2>Tank Picker</h2>
 <p class="bar"><label>Pack <input type="file" id="pack" accept=".diep-pack,.json"></label> <label>Your TankDefinitions.json <input type="file" id="defs" accept=".json"></label></p>
-<p><input id="q" placeholder="Search"> <button id="all">Select all new</button><button id="none">Clear</button></p>
+<p><input id="q" placeholder="Search"> <button id="all">Select all new and updated</button><button id="none">Clear</button></p>
 <div class="cols"><div id="list"></div><div class="out"><p id="info">Load both files.</p><button id="copy">Copy</button><button id="dl">Download TankDefinitions.json</button><textarea id="out" readonly></textarea></div></div>
 <script>
 const $=s=>document.querySelector(s),picked=new Set();
-let tanks=[],current=null,have=new Set(),text="";
+let tanks=[],current=null,have=new Map(),text="";
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+// "new", "updated" (your copy differs from the pack) or "same". Stock tanks are never replaced.
+function status(t){
+  const i=have.get(norm(t.name));
+  return i===undefined?"new":current[i].stats||stable(current[i])===stable(t)?"same":"updated";
+}
 const norm=s=>String(s).trim().toLowerCase();
 function update(){
-  const added=tanks.filter(t=>picked.has(t.id)&&!have.has(norm(t.name)));
-  text=current?JSON.stringify(current.concat(added),null,4):"";
+  if(!current){$("#info").textContent="Load both files.";return;}
+  const all=current.slice();let added=0,updated=0;
+  for(const t of tanks.filter(t=>picked.has(t.id))){
+    const s=status(t);
+    if(s==="new"){all.push(t);added++;}
+    else if(s==="updated"){all[have.get(norm(t.name))]=t;updated++;}
+  }
+  text=JSON.stringify(all,null,4);
   $("#out").value=text;
-  $("#info").textContent=current?`${added.length} tanks added to your ${current.filter(Boolean).length}. Replace the whole of src/Const/TankDefinitions.json with this.`:"Load both files.";
+  $("#info").textContent=`${added} added, ${updated} updated. Replace the whole of src/Const/TankDefinitions.json with this.`;
 }
 function list(){
   const q=norm($("#q").value);$("#list").textContent="";
   for(const t of tanks.filter(t=>norm(t.name).includes(q))){
-    const l=document.createElement("label"),c=document.createElement("input"),exists=have.has(norm(t.name));
+    const l=document.createElement("label"),c=document.createElement("input"),s=status(t),exists=s==="same";
     c.type="checkbox";c.checked=picked.has(t.id)&&!exists;c.disabled=exists;
     c.onchange=()=>{c.checked?picked.add(t.id):picked.delete(t.id);update();};
     l.append(c," "+t.name.trim());
-    if(exists){const s=document.createElement("small");s.textContent=" (already there)";l.append(s);}
+    if(s!=="new"){const tag=document.createElement("small");tag.textContent=exists?" (up to date)":" (updated)";l.append(tag);}
     $("#list").append(l);
   }
   update();
 }
-const selectNew=()=>{picked.clear();tanks.filter(t=>!have.has(norm(t.name))).forEach(t=>picked.add(t.id));list();};
+const selectNew=()=>{picked.clear();tanks.filter(t=>status(t)!=="same").forEach(t=>picked.add(t.id));list();};
 const read=(input,fn)=>input.onchange=async()=>{try{fn(JSON.parse(await input.files[0].text()));selectNew();}catch(e){$("#info").textContent="Could not read that file: "+e.message;}};
 read($("#pack"),d=>{if(!Array.isArray(d.tanks))throw Error("it is not a pack");tanks=d.tanks;});
-read($("#defs"),d=>{if(!Array.isArray(d))throw Error("it is not a tank list");current=d;have=new Set(d.filter(Boolean).map(t=>norm(t.name)));});
+read($("#defs"),d=>{if(!Array.isArray(d))throw Error("it is not a tank list");current=d;have=new Map();d.forEach((t,i)=>{if(t&&!have.has(norm(t.name)))have.set(norm(t.name),i);});});
 $("#q").oninput=list;$("#all").onclick=selectNew;
 $("#none").onclick=()=>{picked.clear();list();};
 $("#copy").onclick=()=>navigator.clipboard?.writeText(text);
