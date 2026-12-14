@@ -1,3 +1,4 @@
+import { neural } from "../Misc/Neural";
 import Client from "../Client";
 import { Color, ColorsHexCode, ArenaFlags, ValidScoreboardIndex, ClientBound } from "../Const/Enums";
 import Dominator from "../Entity/Misc/Dominator";
@@ -120,6 +121,7 @@ export default class DominationArena extends ArenaEntity {
         for (const team of this.teams) {
             if (this.getTeamDominatorCount(team) === dominatorCount) { // If all dominators are on the same team, the game is over
                 if (this.state === ArenaState.OPEN) {
+                    neural.gameOver(this, tank => tank.relationsData.values.team === team);
                     this.game.broadcast()
                         .u8(ClientBound.Notification)
                         .stringNT(`${team.teamName} HAS WON THE GAME!`)
