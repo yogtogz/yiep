@@ -1,3 +1,4 @@
+import { neural } from "./Neural";
 import { registry, SpawnFn } from "../Const/Registry";
 import { Color } from "../Const/Enums";
 import { color, convertTank } from "../Const/ModernPack";
@@ -33,6 +34,7 @@ function register(name: string, make: (game: any) => any, isShape = false): Spaw
     return spawn;
 }
 
+registry.spawners.set("neural", game => neural.start(game));
 register("square", g => new Square(g), true);
 register("triangle", g => new Triangle(g), true);
 register("pentagon", g => new Pentagon(g), true);
