@@ -271,6 +271,8 @@ export default class ClientCamera extends CameraEntity {
                 const id = 32 * i + bitIdx;
 
                 const entity = this.game.entities.inner[id] as ObjectEntity;
+
+                if (!entity?.physicsData || !entity.positionData || !entity.styleData) continue; // deleted mid-tick
                 const width = entity.physicsData.values.sides === 2 ? entity.physicsData.values.size / 2 : entity.physicsData.values.size;
                 const size = entity.physicsData.values.sides === 2 ? entity.physicsData.values.width / 2 : entity.physicsData.values.size;
                         
@@ -288,6 +290,7 @@ export default class ClientCamera extends CameraEntity {
 
         for (let id = 0; id < this.game.entities.globalEntities.length; ++id) {
             const entity = this.game.entities.inner[this.game.entities.globalEntities[id]] as ObjectEntity;
+            if (!entity?.physicsData || !entity.positionData || !entity.styleData) continue; // deleted mid-tick
             
             if (!entitiesInRange.includes(entity)) entitiesInRange.push(entity);
         }
@@ -406,3 +409,4 @@ export default class ClientCamera extends CameraEntity {
         this.updateView(tick);
     }
 }
+
