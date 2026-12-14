@@ -1,3 +1,5 @@
+import DevTankDefinitions from "./DevTankDefinitions";
+import TankDefinitions from "./TankDefinitions";
 import { registry } from "./Registry";
 import Client from "../Client"
 import { AccessLevel, maxPlayerLevel } from "../config";
@@ -56,6 +58,9 @@ export const enum CommandID {
     gameAchievement = "game_achievement",
     adminSummon = "admin_summon",
     gameSpawn = "game_spawn",
+    gameGetId = "game_get_id",
+    adminSetTankId = "admin_set_tank_id",
+    adminSetTankAll = "admin_set_tank_all",
     adminKillAll = "admin_kill_all",
     adminKillEntity = "admin_kill_entity",
     adminCloseArena = "admin_close_arena"
@@ -163,6 +168,9 @@ export const commandDefinitions = {
         permissionLevel: AccessLevel.FullAccess,
         isCheat: false
     },
+    game_get_id: { id: CommandID.gameGetId, usage: "", description: "Shows the ID of the tank or entity nearest your mouse", permissionLevel: AccessLevel.BetaAccess, isCheat: true },
+    admin_set_tank_id: { id: CommandID.adminSetTankId, usage: "[id] [tank]", description: "Changes the tank of the entity with that ID", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    admin_set_tank_all: { id: CommandID.adminSetTankAll, usage: "[tank]", description: "Changes every player's and bot's tank", permissionLevel: AccessLevel.FullAccess, isCheat: true },
     game_spawn: {
         id: CommandID.gameSpawn,
         usage: "[name] [?count]",
@@ -331,6 +339,33 @@ export const commandCallbacks = {
 
         sendAchievements(client, [achievement.hash]);
     },
+    game_get_id: (client: Client) => {
+        const game = client.camera?.game;
+        if (!game) return;
+        const { x, y } = client.inputs.mouse;
+        let best: any, distance = Infinity;
+        for (let id = 0; id <= game.entities.lastId; ++id) {
+            const e: any = game.entities.inner[id];
+            if (!e || e.hash === 0 || !ObjectEntity.isObject(e) || !LivingEntity.isLive(e) || !(e as any).isPhysical) continue;
+            const d = Math.hypot((e as any).positionData.values.x - x, (e as any).positionData.values.y - y);
+            if (d < distance) { distance = d; best = e; }
+        }
+        return best ? `ID ${best.id}: ${best.nameData?.values.name || best.constructor.name}` : "Nothing found";
+    },
+    admin_set_tank_id: (client: Client, idArg: string = "", ...words: string[]) => {
+        const target: any = client.camera?.game.entities.inner[parseInt(idArg)], tank = findTank(words.join(" "));
+        if (!target?.hash || !TankBody.isTank(target)) return "No tank with that ID";
+        if (tank === undefined) return "No such tank";
+        target.setTank(tank);
+    },
+    admin_set_tank_all: (client: Client, ...words: string[]) => {
+        const game = client.camera?.game, tank = findTank(words.join(" "));
+        if (!game || tank === undefined) return "No such tank";
+        for (let id = 0; id <= game.entities.lastId; ++id) {
+            const e: any = game.entities.inner[id];
+            if (e?.hash && TankBody.isTank(e) && e.cameraEntity && e.constructor === TankBody) e.setTank(tank);
+        }
+    },
     game_spawn: (client: Client, nameArg: string = "", countArg: string = "1") => {
         const spawn = registry.spawners.get(nameArg.toLowerCase().replace(/[^a-z0-9]/g, ""));
         const player = client.camera?.cameraData.player;
@@ -439,3 +474,12 @@ export const executeCommand = (client: Client, cmd: string, args: string[]) => {
     }
 }
 
+
+/** Tank id from a number or a name, ignoring case. */
+function findTank(name: string): number | undefined {
+    const wanted = name.trim().toLowerCase();
+    if (!wanted) return undefined;
+    const all: any[] = [...TankDefinitions, ...DevTankDefinitions].filter(Boolean);
+    const found = all.find(t => String(t.id) === wanted) ?? all.find(t => t.name.trim().toLowerCase() === wanted);
+    return found?.id;
+}
