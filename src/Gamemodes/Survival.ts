@@ -1,3 +1,4 @@
+import { neural } from "../Misc/Neural";
 import Client from "../Client";
 import GameServer from "../Game";
 import ArenaEntity, { ArenaState } from "../Native/Arena";
@@ -61,6 +62,7 @@ export default class SurvivalArena extends ArenaEntity {
             .stringNT("").send();
             */
 
+            neural.gameOver(this, tank => tank === players[0]);
             this.state = ArenaState.OVER;
             this.close();
         }
@@ -109,3 +111,4 @@ export default class SurvivalArena extends ArenaEntity {
         super.tick(tick);
     }
 }
+
