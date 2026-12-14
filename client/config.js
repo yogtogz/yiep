@@ -367,7 +367,7 @@ const CUSTOM_COMMANDS = [
             console.log("Hello World");
         }
     }, {
-        "id": "util_set_dev_password",
+        "id": "pass",
         "usage": "[password]",
         "description": "Sets the dev password (reconnect required)",
         "callback": args => {
