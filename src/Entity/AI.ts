@@ -1,3 +1,4 @@
+import { StyleFlags } from "../Const/Enums";
 import GameServer from "../Game";
 import Vector, { VectorAbstract } from "../Physics/Vector";
 import ObjectEntity from "./Object";
@@ -152,6 +153,8 @@ export class AI {
 
                 const entity = this.game.entities.inner[id];
                 if (!entity || entity.hash === 0) continue;
+                // Never shoot at tanks with spawn protection or god mode
+                if ((entity as any).isInvulnerable || (entity as any).styleData?.values.flags & StyleFlags.isFlashing) continue;
                 if (!ObjectEntity.isObject(entity)) continue;
 
                 if (!entity.isPhysical) continue;
@@ -272,3 +275,4 @@ export class AI {
         }
     }
 }
+
