@@ -207,6 +207,7 @@ export default class Barrel extends ObjectEntity {
 
             if (this.definition.bullet.color) projectile.styleData.values.color = this.definition.bullet.color;
         }
+        if (projectile && (this.definition.bullet as any).invisible) projectile.styleData.opacity = 0;
     }
     
     public calculateStatData() {
