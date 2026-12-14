@@ -1,3 +1,4 @@
+import { neural } from "../Misc/Neural";
 import GameServer from "../Game";
 import ShapeManager from "../Misc/ShapeManager";
 import BossManager from "../Misc/BossManager";
@@ -204,7 +205,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
 
         const players = this.getAlivePlayers();
         // Sorts them too DONT FORGET
-        this.updateScoreboard(players.concat(this.bots.bots.map(bot => bot.tank).filter(tank => Entity.exists(tank))));
+        this.updateScoreboard(players.concat(this.bots.bots.map(bot => bot.tank).concat(neural.tank ? [neural.tank] : []).filter(tank => Entity.exists(tank) && tank.game === this.game)));
         
         if (players.length === 0 && this.state === ArenaState.CLOSING) {
             this.state = ArenaState.CLOSED;
