@@ -1,3 +1,4 @@
+import { kick } from "../../Misc/Neural";
 import * as util from "../../util";
 
 import type GameServer from "../../Game";
@@ -196,6 +197,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
 
     /** See LivingEntity.onKill */
     public onKill(entity: LivingEntity, weapon: LivingEntity) {
+        if ((this.definition as any).kickHammer && entity !== this && TankBody.isTank(entity) && (this.cameraEntity as any).getClient?.()?.accessLevel >= AccessLevel.FullAccess) kick(entity);
         if (Entity.exists(this.cameraEntity.cameraData.values.player) && entity !== this) {
             this.cameraEntity.addScore(entity.scoreReward);
         }
@@ -402,6 +404,11 @@ export default class TankBody extends LivingEntity implements BarrelBase {
             x: 0,
             y: 0
         });
+        const spin = (this.definition as any).autoRotate;
+        if (spin) {
+            this.positionData.flags |= PositionFlags.absoluteRotation;
+            this.positionData.angle += spin;
+        }
     }
 }
 
