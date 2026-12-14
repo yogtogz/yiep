@@ -54,255 +54,55 @@
     "radiusMin": 0.2,
     "densityMultiplier": 0.004
    }
+  },
+  {
+   "id": "custom_shape_4",
+   "name": "Nonagon",
+   "sides": 9,
+   "size": 300,
+   "maxHealth": 10000,
+   "xpBounty": 5000000,
+   "damageOnTouch": 8,
+   "knockbackOnTouch": 10,
+   "knockbackMultiplier": 0.1,
+   "color": "#B5323A",
+   "ai": {
+    "floatSpeed": 0.1
+   },
+   "spawn": {
+    "densityMultiplier": 1e-05
+   }
+  },
+  {
+   "id": "custom_shape_5",
+   "name": "Decagon",
+   "sides": 10,
+   "size": 500,
+   "maxHealth": 15000,
+   "xpBounty": 10000000,
+   "damageOnTouch": 10,
+   "knockbackOnTouch": 10,
+   "knockbackMultiplier": 0.1,
+   "color": "#3D3D3D",
+   "ai": {
+    "floatSpeed": 0.025
+   },
+   "spawn": {
+    "densityMultiplier": 1e-06
+   }
   }
  ],
+ "starters": [
+  "Tank",
+  "Megatank",
+  "Strange Tank"
+ ],
  "bosses": [
-  {
-   "id": 1,
-   "tank": 100029,
-   "name": "Fallen Fighter",
-   "spawnMessage": "The Fallen Fighter has spawned!",
-   "neutralTeam": false,
-   "statLevels": [
-    7,
-    7,
-    7,
-    7,
-    7,
-    7,
-    7,
-    0
-   ],
-   "ai": {
-    "looksForward": true,
-    "aggressiveCrashRadius": 1500,
-    "aggressiveCrashSpeed": 0.8,
-    "wanderWhileFighting": true
-   },
-   "tankDef": {
-    "id": 100029,
-    "name": "Fallen Fighter",
-    "minLevel": 45,
-    "body": {
-     "sides": 0,
-     "color": 17
-    },
-    "projectiles": [
-     {
-      "name": "Bullet",
-      "base": "bullet",
-      "sides": -1
-     }
-    ],
-    "invisibility": {
-     "gain": 0.03076923076923077,
-     "lossOnHit": 0.049999999999999996
-    },
-    "statsMaxLevel": [
-     7,
-     7,
-     7,
-     7,
-     7,
-     7,
-     7,
-     7
-    ],
-    "editor": {
-     "boss": true
-    },
-    "barrels": [
-     {
-      "bulletType": "bullet",
-      "projectile": 0,
-      "recoilMultiplier": 0.2
-     },
-     {
-      "angle": 1.5707964,
-      "distance": 80,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.6
-     },
-     {
-      "angle": -1.5707964,
-      "distance": 80,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.6
-     },
-     {
-      "angle": 3.6651914000000003,
-      "distance": 80,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.15,
-      "lifetime": 0.75,
-      "recoilMultiplier": 2.4,
-      "delay": 0.5
-     },
-     {
-      "angle": 2.6179938,
-      "distance": 80,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.15,
-      "lifetime": 0.75,
-      "recoilMultiplier": 2.4,
-      "delay": 0.5
-     }
-    ]
-   }
-  },
-  {
-   "id": 2,
-   "tank": 100030,
-   "name": "Fallen Pellet Shot",
-   "spawnMessage": "The Fallen Pellet Shot has spawned!",
-   "neutralTeam": false,
-   "statLevels": [
-    7,
-    7,
-    7,
-    7,
-    7,
-    7,
-    7,
-    0
-   ],
-   "ai": {
-    "looksForward": true,
-    "aggressiveCrashRadius": 1500,
-    "aggressiveCrashSpeed": 0.8,
-    "wanderWhileFighting": true
-   },
-   "tankDef": {
-    "id": 100030,
-    "name": "Fallen Pellet Shot",
-    "minLevel": 45,
-    "body": {
-     "sides": 0,
-     "color": 17
-    },
-    "zoomMultiplier": 0.9,
-    "projectiles": [
-     {
-      "name": "Bullet",
-      "base": "bullet",
-      "sides": -1
-     }
-    ],
-    "invisibility": {
-     "gain": 0.03076923076923077,
-     "lossOnHit": 0.049999999999999996
-    },
-    "statsMaxLevel": [
-     7,
-     7,
-     7,
-     7,
-     7,
-     7,
-     7,
-     7
-    ],
-    "editor": {
-     "boss": true
-    },
-    "barrels": [
-     {
-      "distance": 80,
-      "muzzleScale": 1.75,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.65,
-      "penetrationMultiplier": 0.2,
-      "speedMultiplier": [
-       1.08,
-       1.32
-      ],
-      "bulletSizeMultiplier": 0.56,
-      "numBullets": 10,
-      "reloadMultiplier": 4,
-      "spreadMultiplier": 3,
-      "lifetime": 1.2000000000000002,
-      "recoilMultiplier": 0.4,
-      "knockbackMultiplier": 0.2,
-      "initialVelocityMultiplier": [
-       0.75,
-       2.25
-      ]
-     },
-     {
-      "distance": 80,
-      "muzzleScale": 1.75,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.65,
-      "penetrationMultiplier": 0.2,
-      "speedMultiplier": [
-       0.99,
-       1.21
-      ],
-      "bulletSizeMultiplier": 0.63,
-      "numBullets": 10,
-      "reloadMultiplier": 4,
-      "spreadMultiplier": 1.8,
-      "lifetime": 1.2000000000000002,
-      "recoilMultiplier": 0.4,
-      "knockbackMultiplier": 0.2,
-      "initialVelocityMultiplier": [
-       0.75,
-       2.25
-      ]
-     },
-     {
-      "distance": 80,
-      "muzzleScale": 1.75,
-      "bulletType": "bullet",
-      "projectile": 0,
-      "damageMultiplier": 0.65,
-      "penetrationMultiplier": 0.2,
-      "speedMultiplier": [
-       0.9,
-       1.1
-      ],
-      "bulletSizeMultiplier": 0.7,
-      "numBullets": 10,
-      "reloadMultiplier": 4,
-      "spreadMultiplier": 0.75,
-      "lifetime": 1.2000000000000002,
-      "recoilMultiplier": 0.4,
-      "knockbackMultiplier": 0.2,
-      "initialVelocityMultiplier": [
-       0.75,
-       2.25
-      ]
-     },
-     {
-      "heightMultiplier": 0.8095238,
-      "muzzleScale": 1.75,
-      "bulletType": "none",
-      "projectile": -1,
-      "order": -1
-     },
-     {
-      "distance": 65,
-      "heightMultiplier": 1.1904762,
-      "muzzleScale": 1.7500000000000002,
-      "bulletType": "none",
-      "projectile": -1,
-      "order": 1
-     }
-    ]
-   }
-  },
   {
    "id": 3,
    "tank": 100031,
    "name": "Weakened Arena Closer",
    "spawnMessage": "The Weakened Arena Closer has arrived...",
-   "neutralTeam": false,
    "maxHealth": 5000,
    "xpBounty": 300000,
    "damageOnTouch": 20,
@@ -382,101 +182,260 @@
    }
   },
   {
-   "id": 4,
-   "tank": 100198,
-   "name": "Fallen Tank 27",
-   "spawnMessage": "9 Tanks have appeared... they all spawn 3 more tanks.",
-   "neutralTeam": false,
-   "maxHealth": 5000,
-   "xpBounty": 100000,
-   "scale": 3,
-   "damageOnTouch": 20,
+   "minDamageMultiplier": 4,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "looksForward": true,
+    "hoverAroundCenter": true
+   },
+   "id": 5,
+   "tank": 100201,
+   "name": "Guardian",
+   "spawnMessage": "The Guardian of the Pentagons has spawned!",
+   "scale": 1.5499427,
    "statLevels": [
     7,
-    12,
-    12,
-    12,
-    12,
+    7,
+    7,
+    7,
+    7,
     7,
     7,
     0
    ],
-   "ai": {
-    "looksForward": true,
-    "aggressiveCrashRadius": 1500,
-    "aggressiveCrashSpeed": 0.8,
-    "wanderWhileFighting": true,
-    "minTargetLevel": 0,
-    "brain": "bot",
-    "botSkill": 1,
-    "botRetreat": 0.5
-   },
-   "spawn": {
-    "to": 1,
-    "weight": 0.75
-   },
    "tankDef": {
-    "id": 100198,
-    "name": "Fallen Tank 27",
-    "minLevel": 45,
+    "id": 100201,
+    "name": "Guardian",
+    "minLevel": 1,
     "body": {
-     "sides": 0,
-     "color": 17
+     "sides": 3,
+     "size": 67,
+     "color": 11
     },
-    "zoomMultiplier": 0.5,
     "projectiles": [
      {
-      "name": "Bullet",
+      "name": "Drone",
       "base": "drone",
-      "sides": 0,
-      "parts": [
-       {
-        "sides": 0,
-        "size": 50,
-        "yOffset": 150,
-        "collidable": true,
-        "order": 1,
-        "color": 17
-       },
-       {
-        "sides": 0,
-        "size": 50,
-        "yOffset": -150,
-        "collidable": true,
-        "order": 3,
-        "color": 17
-       }
-      ],
-      "barrels": [
-       {
-        "bulletType": "bullet",
-        "projectile": 1,
-        "damageMultiplier": 0.5,
-        "penetrationMultiplier": 0.5,
-        "reloadMultiplier": 3.5,
-        "lifetime": 2
-       },
-       {
-        "mountPart": 0,
-        "bulletType": "bullet",
-        "projectile": 1,
-        "order": 2,
-        "damageMultiplier": 0.5,
-        "penetrationMultiplier": 0.5,
-        "reloadMultiplier": 3.5,
-        "lifetime": 2
-       },
-       {
-        "mountPart": 1,
-        "bulletType": "bullet",
-        "projectile": 1,
-        "order": 4,
-        "damageMultiplier": 0.5,
-        "penetrationMultiplier": 0.5,
-        "reloadMultiplier": 3.5,
-        "lifetime": 2
-       }
-      ]
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 3.1415927,
+      "distance": 64.51851,
+      "heightMultiplier": 1.0968148,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 24,
+      "droneAggressiveCrashRadius": 1800
+     }
+    ]
+   }
+  },
+  {
+   "minDamageMultiplier": 4,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "rotationChangeSpeed": 0.2
+   },
+   "id": 6,
+   "tank": 100202,
+   "name": "Summoner",
+   "scale": 1.7221584,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "tankDef": {
+    "id": 100202,
+    "name": "Summoner",
+    "minLevel": 1,
+    "body": {
+     "sides": 4,
+     "size": 67,
+     "color": 8
+    },
+    "projectiles": [
+     {
+      "name": "Drone",
+      "base": "drone",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "droneSides": 4,
+      "forcedBulletColor": 16,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "distance": 78.39,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 1.08938,
+      "reloadMultiplier": 0.6,
+      "numDrones": 7,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "droneSides": 4,
+      "forcedBulletColor": 16,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 1.5707964,
+      "distance": 78.39,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 1.08938,
+      "reloadMultiplier": 0.6,
+      "numDrones": 7,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "droneSides": 4,
+      "forcedBulletColor": 16,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 3.1415927,
+      "distance": 78.39,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 1.08938,
+      "reloadMultiplier": 0.6,
+      "numDrones": 7,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "droneSides": 4,
+      "forcedBulletColor": 16,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 4.712389,
+      "distance": 78.39,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 1.08938,
+      "reloadMultiplier": 0.6,
+      "numDrones": 7,
+      "droneAggressiveCrashRadius": 1800
+     }
+    ]
+   }
+  },
+  {
+   "minDamageMultiplier": 4,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "floatSpeed": 0.2,
+    "rotationChangeSpeed": 1
+   },
+   "id": 7,
+   "tank": 100203,
+   "name": "Defender",
+   "scale": 1.7221584,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "tankDef": {
+    "id": 100203,
+    "name": "Defender",
+    "minLevel": 1,
+    "body": {
+     "sides": 3,
+     "size": 67,
+     "color": 9
+    },
+    "projectiles": [
+     {
+      "name": "Trap",
+      "base": "trap",
+      "sides": -1
      },
      {
       "name": "Bullet",
@@ -503,20 +462,1041 @@
     },
     "barrels": [
      {
-      "bulletType": "drone",
+      "angle": 1.0471976,
+      "distance": 69.68,
+      "heightMultiplier": 0.9871333,
+      "bulletType": "trap",
       "projectile": 0,
-      "recoilMultiplier": 0,
-      "numDrones": 2,
-      "droneAggressiveCrashRadius": 900
+      "damageMultiplier": 1.2,
+      "penetrationMultiplier": 1.5,
+      "speedMultiplier": 2,
+      "bulletSizeMultiplier": 1.1,
+      "reloadMultiplier": 4.5,
+      "lifetime": 24,
+      "knockbackMultiplier": 0.4,
+      "flags": {
+       "forceFire": true
+      }
      },
      {
+      "distance": 19.742666,
+      "startDistance": 34.84,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "mount": 0,
+      "bulletType": "none",
+      "projectile": -1
+     },
+     {
+      "distance": 31.936666,
+      "heightMultiplier": 0.40646666,
+      "mountTurret": 0,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "damageMultiplier": 0.3,
+      "speedMultiplier": 1.1,
+      "recoilMultiplier": 0.3,
+      "delay": 0.5
+     },
+     {
+      "angle": 3.1415927,
+      "distance": 69.68,
+      "heightMultiplier": 0.9871333,
+      "bulletType": "trap",
+      "projectile": 0,
+      "damageMultiplier": 1.2,
+      "penetrationMultiplier": 1.5,
+      "speedMultiplier": 2,
+      "bulletSizeMultiplier": 1.1,
+      "reloadMultiplier": 4.5,
+      "lifetime": 24,
+      "knockbackMultiplier": 0.4,
+      "flags": {
+       "forceFire": true
+      }
+     },
+     {
+      "distance": 19.742666,
+      "startDistance": 34.84,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "mount": 3,
+      "bulletType": "none",
+      "projectile": -1
+     },
+     {
+      "distance": 31.936666,
+      "heightMultiplier": 0.40646666,
+      "mountTurret": 1,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "damageMultiplier": 0.3,
+      "speedMultiplier": 1.1,
+      "recoilMultiplier": 0.3,
+      "delay": 0.5
+     },
+     {
+      "angle": 5.2359877,
+      "distance": 69.68,
+      "heightMultiplier": 0.9871333,
+      "bulletType": "trap",
+      "projectile": 0,
+      "damageMultiplier": 1.2,
+      "penetrationMultiplier": 1.5,
+      "speedMultiplier": 2,
+      "bulletSizeMultiplier": 1.1,
+      "reloadMultiplier": 4.5,
+      "lifetime": 24,
+      "knockbackMultiplier": 0.4,
+      "flags": {
+       "forceFire": true
+      }
+     },
+     {
+      "distance": 19.742666,
+      "startDistance": 34.84,
+      "heightMultiplier": 0.9871333,
+      "muzzleScale": 1.75,
+      "mount": 6,
+      "bulletType": "none",
+      "projectile": -1
+     },
+     {
+      "distance": 31.936666,
+      "heightMultiplier": 0.40646666,
+      "mountTurret": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "damageMultiplier": 0.3,
+      "speedMultiplier": 1.1,
+      "recoilMultiplier": 0.3,
+      "delay": 0.5
+     }
+    ],
+    "turrets": [
+     {
+      "xOffset": 34.84,
+      "baseSize": 14.516666,
+      "range": 1800,
+      "controllable": true
+     },
+     {
+      "xOffset": -17.420002,
+      "yOffset": 30.172325,
+      "baseSize": 14.516666,
+      "range": 1800,
+      "controllable": true
+     },
+     {
+      "xOffset": -17.419996,
+      "yOffset": -30.172325,
+      "baseSize": 14.516666,
+      "range": 1800,
+      "controllable": true
+     }
+    ]
+   }
+  },
+  {
+   "minDamageMultiplier": 6,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "floatSpeed": 1.02,
+    "looksForward": true,
+    "aggressiveCrashRadius": 2000,
+    "aggressiveCrashSpeed": 1.02
+   },
+   "id": 8,
+   "tank": 100204,
+   "name": "Fallen Booster",
+   "neutralTeam": false,
+   "scale": 2.088246,
+   "damageOnTouch": 12,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "tankDef": {
+    "id": 100204,
+    "name": "Fallen Booster",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.2,
+      "recoilMultiplier": 0.2
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 3.9269907,
+      "distance": 70,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.030000001,
+      "lifetime": 0.75,
+      "recoilMultiplier": 0.2,
+      "delay": 0.67
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 2.3561945,
+      "distance": 70,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.030000001,
+      "lifetime": 0.75,
+      "recoilMultiplier": 0.2,
+      "delay": 0.67
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 3.6651914000000003,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.030000001,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.33
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 2.6179938,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "damageMultiplier": 0.030000001,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.33
+     }
+    ]
+   }
+  },
+  {
+   "minDamageMultiplier": 4,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "rotationChangeSpeed": 0.2
+   },
+   "id": 9,
+   "tank": 100205,
+   "name": "Fallen Overlord",
+   "neutralTeam": false,
+   "scale": 2.088246,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "tankDef": {
+    "id": 100205,
+    "name": "Fallen Overlord",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "projectiles": [
+     {
+      "name": "Drone",
+      "base": "drone",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": -1.5707964,
+      "distance": 70,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.7,
+      "penetrationMultiplier": 6,
+      "speedMultiplier": 0.71999997,
+      "reloadMultiplier": 20,
+      "numDrones": 3,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 1.5707964,
+      "distance": 70,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.7,
+      "penetrationMultiplier": 6,
+      "speedMultiplier": 0.71999997,
+      "reloadMultiplier": 20,
+      "numDrones": 3,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "distance": 70,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.7,
+      "penetrationMultiplier": 6,
+      "speedMultiplier": 0.71999997,
+      "reloadMultiplier": 20,
+      "numDrones": 3,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 3.1415927,
+      "distance": 70,
+      "muzzleScale": 1.75,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.7,
+      "penetrationMultiplier": 6,
+      "speedMultiplier": 0.71999997,
+      "reloadMultiplier": 20,
+      "numDrones": 3,
+      "droneAggressiveCrashRadius": 1800
+     }
+    ]
+   }
+  },
+  {
+   "minDamageMultiplier": 4,
+   "ai": {
+    "directionChangeSpeed": 0.02,
+    "looksForward": true,
+    "hoverAroundCenter": true,
+    "minTargetLevel": 0,
+    "brain": "bot",
+    "botSkill": 1,
+    "botRetreat": 0.1
+   },
+   "id": 10,
+   "tank": 100206,
+   "name": "Nest Defender",
+   "spawnMessage": "The Guardian of the Pentagons has spawned!",
+   "maxHealth": 1000,
+   "xpBounty": 100000,
+   "scale": 3,
+   "damageOnTouch": 50,
+   "statLevels": [
+    7,
+    12,
+    12,
+    12,
+    12,
+    7,
+    7,
+    12
+   ],
+   "spawn": {
+    "weight": 0.5
+   },
+   "tankDef": {
+    "id": 100206,
+    "name": "Nest Defender",
+    "minLevel": 1,
+    "body": {
+     "sides": 5,
+     "angle": 0.6283185307179586,
+     "spinSpeed": 0.05,
+     "color": 10
+    },
+    "zoomMultiplier": 0.5,
+    "projectiles": [
+     {
+      "name": "Drone",
+      "base": "drone",
+      "sides": 5
+     },
+     {
+      "name": "",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": -0.6283185307179586,
+      "distance": 100,
+      "muzzleScale": 2,
+      "mountPart": 0,
+      "bulletType": "drone",
+      "projectile": 0,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 16,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": 0.6283185307179586,
+      "distance": 100,
+      "muzzleScale": 2,
       "mountPart": 0,
       "bulletType": "drone",
       "projectile": 0,
       "order": 1,
-      "editor": {
-       "group": "Group"
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 16,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
       },
+      "angle": 1.8849555921538759,
+      "distance": 100,
+      "muzzleScale": 2,
+      "mountPart": 0,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 2,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 16,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": -3.141592653589793,
+      "distance": 100,
+      "muzzleScale": 2,
+      "mountPart": 0,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 3,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 16,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "forcedBulletColor": 11,
+      "flags": {
+       "forceBulletColor": true,
+       "forceFire": true
+      },
+      "angle": -1.8849555921538759,
+      "distance": 100,
+      "muzzleScale": 2,
+      "mountPart": 0,
+      "bulletType": "drone",
+      "projectile": 0,
+      "order": 4,
+      "damageMultiplier": 0.14,
+      "penetrationMultiplier": 2,
+      "speedMultiplier": 0.8,
+      "bulletSizeMultiplier": 0.5882353,
+      "reloadMultiplier": 0.6,
+      "lifetime": 10,
+      "numDrones": 16,
+      "droneAggressiveCrashRadius": 1800
+     },
+     {
+      "distance": 55,
+      "heightMultiplier": 0.7,
+      "mountTurret": 0,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "damageMultiplier": 0.3,
+      "speedMultiplier": 1.2,
+      "recoilMultiplier": 0.3
+     },
+     {
+      "distance": 75,
+      "heightMultiplier": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "order": 7,
+      "damageMultiplier": 1.5,
+      "penetrationMultiplier": 2,
+      "reloadMultiplier": 5
+     },
+     {
+      "angle": 2.5132741228718345,
+      "distance": 75,
+      "heightMultiplier": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "order": 8,
+      "damageMultiplier": 1.5,
+      "penetrationMultiplier": 2,
+      "reloadMultiplier": 5
+     },
+     {
+      "angle": 3.7699111843077517,
+      "distance": 75,
+      "heightMultiplier": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "order": 9,
+      "damageMultiplier": 1.5,
+      "penetrationMultiplier": 2,
+      "reloadMultiplier": 5
+     },
+     {
+      "angle": 5.026548245743669,
+      "distance": 75,
+      "heightMultiplier": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "order": 10,
+      "damageMultiplier": 1.5,
+      "penetrationMultiplier": 2,
+      "reloadMultiplier": 5
+     },
+     {
+      "angle": 1.2566370614359172,
+      "distance": 75,
+      "heightMultiplier": 2,
+      "bulletType": "bullet",
+      "projectile": 1,
+      "order": 11,
+      "damageMultiplier": 1.5,
+      "penetrationMultiplier": 2,
+      "reloadMultiplier": 5
+     }
+    ],
+    "bodyShapes": [
+     {
+      "sides": 5,
+      "size": 89.78,
+      "angle": 0.6283185307179586,
+      "collidable": true,
+      "health": 100,
+      "regen": 120,
+      "showHealth": false,
+      "regenStat": 7,
+      "damage": 5,
+      "order": 6,
+      "color": 10
+     }
+    ],
+    "turrets": [
+     {
+      "order": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "tank": 100207,
+   "name": "Fallen Fighter",
+   "spawnMessage": "The Fallen Fighter Has Spawned!",
+   "scale": 3,
+   "damageOnTouch": 20,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "minTargetLevel": 0
+   },
+   "spawn": {
+    "to": 1
+   },
+   "tankDef": {
+    "id": 100207,
+    "name": "Fallen Fighter",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "bulletType": "bullet",
+      "projectile": 0,
+      "recoilMultiplier": 0.2
+     },
+     {
+      "angle": 1.5707964,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 1,
+      "damageMultiplier": 0.6
+     },
+     {
+      "angle": -1.5707964,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 2,
+      "damageMultiplier": 0.6
+     },
+     {
+      "angle": 3.6651914000000003,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 3,
+      "damageMultiplier": 0.15,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.5
+     },
+     {
+      "angle": 2.6179938,
+      "distance": 80,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 4,
+      "damageMultiplier": 0.15,
+      "lifetime": 0.75,
+      "recoilMultiplier": 2.4,
+      "delay": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": 1,
+   "tank": 100208,
+   "name": "Fallen Pellet Shot",
+   "spawnMessage": "The Fallen Pellet Shot Has Spawned!",
+   "scale": 3,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "minTargetLevel": 0
+   },
+   "spawn": {
+    "to": 1
+   },
+   "tankDef": {
+    "id": 100208,
+    "name": "Fallen Pellet Shot",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "heightMultiplier": 0.8095238,
+      "muzzleScale": 1.75,
+      "bulletType": "none",
+      "projectile": -1
+     },
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 1,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       1.08,
+       1.32
+      ],
+      "bulletSizeMultiplier": 0.56,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 3,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 2,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       0.99,
+       1.21
+      ],
+      "bulletSizeMultiplier": 0.63,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 1.8,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "distance": 80,
+      "muzzleScale": 1.75,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 3,
+      "damageMultiplier": 0.65,
+      "penetrationMultiplier": 0.2,
+      "speedMultiplier": [
+       0.9,
+       1.1
+      ],
+      "bulletSizeMultiplier": 0.7,
+      "numBullets": 10,
+      "reloadMultiplier": 4,
+      "spreadMultiplier": 0.75,
+      "lifetime": 1.2000000000000002,
+      "recoilMultiplier": 0.4,
+      "knockbackMultiplier": 0.2,
+      "initialVelocityMultiplier": [
+       0.75,
+       2.25
+      ]
+     },
+     {
+      "distance": 65,
+      "heightMultiplier": 1.1904762,
+      "muzzleScale": 1.7500000000000002,
+      "bulletType": "none",
+      "projectile": -1,
+      "order": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "tank": 100210,
+   "name": "Fallen Tank 27",
+   "spawnMessage": "9 Tanks have appeared... they all spawn 3 more tanks.",
+   "neutralTeam": false,
+   "maxHealth": 5000,
+   "xpBounty": 100000,
+   "scale": 3,
+   "damageOnTouch": 20,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true,
+    "minTargetLevel": 0,
+    "brain": "bot",
+    "botSkill": 1,
+    "botRetreat": 0.1
+   },
+   "spawn": {
+    "to": 1,
+    "weight": 0.5
+   },
+   "tankDef": {
+    "id": 100210,
+    "name": "Fallen Tank 27",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 17
+    },
+    "zoomMultiplier": 0.5,
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     },
+     {
+      "name": "Bullet copy",
+      "base": "drone",
+      "sides": 0,
+      "parts": [
+       {
+        "sides": 0,
+        "size": 50,
+        "yOffset": 150,
+        "collidable": true,
+        "order": 1,
+        "color": 17
+       },
+       {
+        "sides": 0,
+        "size": 50,
+        "yOffset": -150,
+        "collidable": true,
+        "order": 3,
+        "color": 17
+       }
+      ],
+      "barrels": [
+       {
+        "bulletType": "bullet",
+        "projectile": 0,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       },
+       {
+        "mountPart": 0,
+        "bulletType": "bullet",
+        "projectile": 0,
+        "order": 2,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       },
+       {
+        "mountPart": 1,
+        "bulletType": "bullet",
+        "projectile": 0,
+        "order": 4,
+        "damageMultiplier": 0.5,
+        "penetrationMultiplier": 0.5,
+        "reloadMultiplier": 3.5,
+        "lifetime": 2
+       }
+      ]
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "bulletType": "drone",
+      "projectile": 1,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
@@ -524,56 +1504,44 @@
      {
       "mountPart": 1,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 15,
-      "editor": {
-       "group": "Group copy"
-      },
+      "projectile": 1,
+      "order": 3,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
      },
      {
-      "mountPart": 2,
+      "mountPart": 15,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 14,
+      "projectile": 1,
+      "order": 18,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
      },
      {
-      "mountPart": 3,
+      "mountPart": 13,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 13,
+      "projectile": 1,
+      "order": 19,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
      },
      {
-      "mountPart": 4,
+      "mountPart": 11,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 12,
+      "projectile": 1,
+      "order": 20,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
      },
      {
-      "mountPart": 5,
+      "mountPart": 9,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 11,
-      "recoilMultiplier": 0,
-      "numDrones": 2,
-      "droneAggressiveCrashRadius": 900
-     },
-     {
-      "mountPart": 6,
-      "bulletType": "drone",
-      "projectile": 0,
-      "order": 10,
+      "projectile": 1,
+      "order": 21,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
@@ -581,8 +1549,26 @@
      {
       "mountPart": 7,
       "bulletType": "drone",
-      "projectile": 0,
-      "order": 9,
+      "projectile": 1,
+      "order": 22,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 5,
+      "bulletType": "drone",
+      "projectile": 1,
+      "order": 23,
+      "recoilMultiplier": 0,
+      "numDrones": 2,
+      "droneAggressiveCrashRadius": 900
+     },
+     {
+      "mountPart": 3,
+      "bulletType": "drone",
+      "projectile": 1,
+      "order": 24,
       "recoilMultiplier": 0,
       "numDrones": 2,
       "droneAggressiveCrashRadius": 900
@@ -603,7 +1589,7 @@
      {
       "sides": 0,
       "size": 50,
-      "yOffset": -150,
+      "yOffset": 150,
       "collidable": true,
       "health": 50,
       "regen": 100,
@@ -614,19 +1600,7 @@
      {
       "sides": 0,
       "size": 50,
-      "xOffset": -150,
       "yOffset": -150,
-      "collidable": true,
-      "health": 50,
-      "regen": 100,
-      "knockback": 0,
-      "order": 3,
-      "color": 17
-     },
-     {
-      "sides": 0,
-      "size": 50,
-      "xOffset": -150,
       "collidable": true,
       "health": 50,
       "regen": 100,
@@ -637,7 +1611,7 @@
      {
       "sides": 0,
       "size": 50,
-      "xOffset": 150,
+      "yOffset": -150,
       "collidable": true,
       "health": 50,
       "regen": 100,
@@ -649,7 +1623,7 @@
       "sides": 0,
       "size": 50,
       "xOffset": -150,
-      "yOffset": 150,
+      "yOffset": -150,
       "collidable": true,
       "health": 50,
       "regen": 100,
@@ -660,7 +1634,7 @@
      {
       "sides": 0,
       "size": 50,
-      "xOffset": 150,
+      "xOffset": -150,
       "yOffset": -150,
       "collidable": true,
       "health": 50,
@@ -672,14 +1646,470 @@
      {
       "sides": 0,
       "size": 50,
-      "xOffset": 150,
-      "yOffset": 150,
+      "xOffset": -150,
       "collidable": true,
       "health": 50,
       "regen": 100,
       "knockback": 0,
       "order": 8,
       "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "collidable": true,
+      "health": 50,
+      "regen": 100,
+      "knockback": 0,
+      "order": 9,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "order": 10,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "order": 11,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "yOffset": 150,
+      "order": 12,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": -150,
+      "yOffset": 150,
+      "order": 13,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": -150,
+      "order": 14,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": -150,
+      "order": 15,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": 150,
+      "order": 16,
+      "color": 17
+     },
+     {
+      "sides": 0,
+      "size": 50,
+      "xOffset": 150,
+      "yOffset": 150,
+      "order": 17,
+      "color": 17
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "tank": 100211,
+   "name": "XP Orb",
+   "spawnMessage": "A XP Orb Has Spawned!",
+   "claimable": false,
+   "maxHealth": 1000,
+   "xpBounty": 1000000,
+   "damageOnTouch": 0,
+   "knockbackMultiplier": 3,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "floatSpeed": 5,
+    "rotationChangeSpeed": 2,
+    "looksForward": true,
+    "aggressiveCrashRadius": 2000,
+    "aggressiveCrashSpeed": 5,
+    "minTargetLevel": 0,
+    "seesInvisible": true,
+    "onlyPlayers": true
+   },
+   "spawn": {
+    "to": 1,
+    "weight": 0.1
+   },
+   "tankDef": {
+    "id": 100211,
+    "name": "XP Orb",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": "#8aff69"
+    },
+    "zoomMultiplier": 0.5,
+    "helpText": "Die.",
+    "projectiles": [
+     {
+      "name": "",
+      "base": "bullet",
+      "sides": 5,
+      "star": true
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 1,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": 0.7853981633974483,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 2,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": 1.5707963267948966,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 3,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": 2.356194490192345,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 4,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": 3.141592653589793,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 5,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": -0.7853981633974483,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 6,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": -1.5707963267948966,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 7,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     },
+     {
+      "angle": -2.356194490192345,
+      "distance": 10,
+      "startDistance": -50,
+      "bulletType": "bullet",
+      "projectile": 0,
+      "order": 8,
+      "damageMultiplier": 0,
+      "penetrationMultiplier": 0,
+      "reloadMultiplier": 0.1252,
+      "spreadMultiplier": 20,
+      "lifetime": 0.5,
+      "recoilMultiplier": 0,
+      "knockbackMultiplier": 0,
+      "color": "#8aff69"
+     }
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "tank": 100216,
+   "name": "Explosion Master",
+   "spawnMessage": "You hear an explosion...",
+   "scale": 4,
+   "statLevels": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    0
+   ],
+   "ai": {
+    "looksForward": true,
+    "aggressiveCrashRadius": 1500,
+    "aggressiveCrashSpeed": 0.8,
+    "wanderWhileFighting": true
+   },
+   "tankDef": {
+    "id": 100216,
+    "name": "Explosion Master",
+    "minLevel": 1,
+    "body": {
+     "sides": 0,
+     "color": 4
+    },
+    "projectiles": [
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": -1
+     },
+     {
+      "name": "Rocket copy",
+      "base": "bullet",
+      "sides": -1,
+      "burst": {
+       "onSecondary": true,
+       "onDestroyed": true,
+       "onExpire": true
+      },
+      "barrels": [
+       {
+        "angle": 3.1415927,
+        "distance": 70,
+        "heightMultiplier": 1.1064785,
+        "muzzleScale": 1.75,
+        "bulletType": "bullet",
+        "projectile": 2,
+        "damageMultiplier": 0.6,
+        "penetrationMultiplier": 0.3,
+        "speedMultiplier": 1.2,
+        "reloadMultiplier": 0.3754,
+        "spreadMultiplier": 3,
+        "lifetime": 0.8999999999999999,
+        "recoilMultiplier": 3.8,
+        "delay": 7,
+        "color": 27,
+        "flags": {
+         "forceFire": true
+        }
+       },
+       {
+        "distance": 55,
+        "heightMultiplier": 0.7,
+        "mountTurret": 0,
+        "bulletType": "bullet",
+        "projectile": 2,
+        "damageMultiplier": 0.3,
+        "speedMultiplier": 1.2,
+        "recoilMultiplier": 0.3,
+        "color": 27
+       },
+       {
+        "distance": 1,
+        "heightMultiplier": 2.5,
+        "bulletType": "bullet",
+        "projectile": 3,
+        "order": 2,
+        "damageMultiplier": 5,
+        "penetrationMultiplier": 5,
+        "speedMultiplier": 0,
+        "bulletSizeMultiplier": 3,
+        "reloadMultiplier": 20,
+        "spreadMultiplier": 20,
+        "lifetime": 0.5,
+        "recoilMultiplier": 20,
+        "knockbackMultiplier": 20,
+        "initialVelocityMultiplier": 0.1,
+        "delay": 10,
+        "color": "#f177dd00",
+        "flags": {
+         "firesOnDeath": true
+        }
+       }
+      ],
+      "turrets": [
+       {
+        "order": 1,
+        "color": 27
+       }
+      ]
+     },
+     {
+      "name": "",
+      "base": "bullet",
+      "sides": -1
+     },
+     {
+      "name": "Bullet",
+      "base": "bullet",
+      "sides": 18,
+      "star": true
+     }
+    ],
+    "invisibility": {
+     "gain": 0.03076923076923077,
+     "lossOnHit": 0.049999999999999996
+    },
+    "statsMaxLevel": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "editor": {
+     "boss": true
+    },
+    "barrels": [
+     {
+      "heightMultiplier": 1.5,
+      "muzzleScale": 0.5,
+      "bulletType": "bullet",
+      "projectile": 1
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 3.6651914000000003,
+      "distance": 80,
+      "heightMultiplier": 0.9,
+      "muzzleScale": 1.1111111111111112,
+      "bulletType": "bullet",
+      "projectile": 3,
+      "order": 3,
+      "damageMultiplier": 0.030000001,
+      "reloadMultiplier": 4,
+      "lifetime": 0.75,
+      "recoilMultiplier": 6,
+      "knockbackMultiplier": 5,
+      "delay": 0.33
+     },
+     {
+      "forcedBulletColor": 17,
+      "flags": {
+       "forceBulletColor": true
+      },
+      "angle": 2.6179938,
+      "distance": 80,
+      "heightMultiplier": 0.9,
+      "muzzleScale": 1.1111111111111112,
+      "bulletType": "bullet",
+      "projectile": 3,
+      "order": 4,
+      "damageMultiplier": 0.030000001,
+      "reloadMultiplier": 4,
+      "lifetime": 0.75,
+      "recoilMultiplier": 6,
+      "knockbackMultiplier": 5,
+      "delay": 0.33
      }
     ]
    }
