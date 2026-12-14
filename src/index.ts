@@ -40,7 +40,7 @@ app.ws("/*", {
     compression: SHARED_COMPRESSOR,
     sendPingsAutomatically: true,
     maxPayloadLength: config.wssMaxMessageSize,
-    idleTimeout: 10,
+    idleTimeout: 120,
     upgrade: (res, req, context) => {
         res.upgrade({ client: null, ipAddress: "", gamemode: req.getUrl().slice(1) } as ClientWrapper,
             req.getHeader('sec-websocket-key'),
@@ -138,7 +138,7 @@ app.get("/*", (res, req) => {
                         file = config.clientLocation + "/upgrades.js";
                         contentType = "application/javascript";
                         break;
-            case "/convert.html":
+                    case "/convert.html":
                 file = config.clientLocation + "/convert.html";
                 break;
         }
