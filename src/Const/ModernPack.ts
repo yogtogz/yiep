@@ -4,11 +4,15 @@ const STATS = ["Movement Speed", "Reload", "Bullet Damage", "Bullet Penetration"
 const DRONES = ["drone", "necrodrone", "swarm", "minion"];
 const colorIds = new Map<number, number>();
 
-/** Game color ids pass through; new hex colors are registered from id 20 up. */
+// Pack colors above the template's 19; 27 means "same as the body" and is left undefined.
+const PACK_COLORS: Record<number, string> = { 20: "#3c3c3c" };
+
+/** Returns a game color id (new hex colors are registered from 20 up), or -1 for fully transparent. */
 export function color(c: any): number | undefined {
-    if (typeof c === "number") return c >= 0 && c < 19 ? c : undefined;
-    const m = /^#([0-9a-f]{6})(ff)?$/i.exec(c || "");
+    if (typeof c === "number") return c >= 0 && c < 19 ? c : PACK_COLORS[c] ? color(PACK_COLORS[c]) : undefined;
+    const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c || "");
     if (!m) return undefined;
+    if (m[2] === "00") return -1;
     const hex = parseInt(m[1], 16);
     if (!colorIds.has(hex)) {
         const id = 20 + colorIds.size;
@@ -17,8 +21,21 @@ export function color(c: any): number | undefined {
     }
     return colorIds.get(hex);
 }
+export const alpha = (c: any): number => typeof c === "string" && c.length === 9 ? parseInt(c.slice(7), 16) / 255 : 1;
 
-function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (tank.bodyShapes || []).filter((s: any) => s.collidable)) {
+/** The client only draws one flare shape (tip = 1.75 x base). Other ratios are built from two barrels. */
+function flare(def: any, root: number, ratio: number): [any, any?] {
+    if (Math.abs(ratio - 1.75) < 0.03 || Math.abs(ratio - 1 / 1.75) < 0.02) return [def];
+    const sized = (width: number, extra: any) => ({ ...def, ...extra, width, bullet: { ...def.bullet, sizeRatio: def.bullet.sizeRatio * def.width / width } });
+    if (Math.abs(ratio - 1) <= 0.04) return [sized(root, { isTrapezoid: false })];
+    const L = def.size, look = (extra: any) => ({ ...def, bullet: { ...def.bullet, type: "none", custom: undefined }, recoil: 0, addon: null, isTrapezoid: false, droneCount: undefined, ...extra });
+    if (ratio > 1.75) return [sized(root, { isTrapezoid: false }), look({ isTrapezoid: true, trapezoidDirection: 0, width: root * ratio / 1.75, size: L / 2, distance: def.distance + L / 2 })];
+    if (ratio > 1) return [sized(root * ratio / 1.75, { isTrapezoid: true, trapezoidDirection: 0 }), look({ width: root, size: L * (1.75 / ratio - 1) / 0.75 })];
+    const x = L * Math.min(1, (1 - ratio) * 1.75 / 0.75);
+    return [sized(root / 1.75, { isTrapezoid: true, trapezoidDirection: Math.PI }), look({ width: root * ratio, size: L - x, distance: def.distance + x })];
+}
+
+function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = tank.bodyShapes || []) {
     const made: any[][] = [], barrels: any[] = [], onDeath: any[] = [];
     list.forEach((b: any, i: number) => {
         if (b.mountTurret != null) return;
@@ -49,7 +66,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (t
 
         let custom: any;
         if (depth < 3 && ["bullet", "drone", "trap"].includes(type) && (pr?.barrels || pr?.turrets || pr?.spin || pr?.burst || pr?.parts)) {
-            const sub = convertBarrels(pr.barrels || [], tank, depth + 1, (pr.parts || []).filter((s: any) => s.collidable));
+            const sub = convertBarrels(pr.barrels || [], tank, depth + 1, pr.parts || []);
             const bodies = (pr.parts || []).map((s: any) => ({ sides: s.sides < 3 ? 1 : s.sides, size: s.size ?? 50, x: s.xOffset || 0, y: s.yOffset || 0, color: color(s.color) }));
             custom = { parts: bodies, base: type, burst: pr.burst, spin: pr.spin || 0, barrels: sub.barrels, onDeath: sub.onDeath, turrets: convertTurrets(pr, pr.barrels || [], tank, depth + 1) };
         }
@@ -57,7 +74,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (t
         const def: any = {
             angle, offset, distance, size: b.distance ?? 95, width, delay: b.delay || 0, reload: b.reloadMultiplier ?? 1,
             recoil: type === "none" ? 0 : b.recoilMultiplier ?? 1, isTrapezoid: m !== 1, trapezoidDirection: m < 1 ? Math.PI : 0,
-            addon: null, order: b.order || 0, above: !!b.aboveBody, color: color(b.color), forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
+            addon: null, order: b.order || 0, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
             bullet: {
                 type, custom,
                 sizeRatio: (b.bulletSizeMultiplier ?? 1) * h * 42 / width * (type === "trap" ? 0.8 : 1),
@@ -66,7 +83,8 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (t
                 scatterRate: b.spreadMultiplier ?? 1,
                 lifeLength: b.lifetime ?? (type === "trap" ? 8 : drone && type !== "swarm" ? -1 : 1),
                 absorbtionFactor: b.knockbackMultiplier ?? 1,
-                sides: pr?.sides > 0 ? pr.sides : pr?.sides === 0 ? 1 : undefined, color: color(pr?.color)
+                sides: pr?.sides > 0 ? pr.sides : pr?.sides === 0 ? 1 : undefined, color: color(flags.forceBulletColor ? b.forcedBulletColor : pr?.color) === -1 ? undefined : color(flags.forceBulletColor ? b.forcedBulletColor : pr?.color),
+                invisible: color(flags.forceBulletColor ? b.forcedBulletColor : pr?.color) === -1
             }
         };
         if (drone) {
@@ -74,8 +92,9 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (t
             def.canControlDrones = b.droneControllable !== false && pr?.drone?.controllable !== false;
         }
         const copies = drone || type === "none" ? 1 : b.numBullets || 1;
-        made[i] = Array.from({ length: copies }, () => ({ ...def }));
-        (flags.firesOnDeath ? onDeath : barrels).push(...made[i]);
+        const [main, decor] = flare(def, 42 * h, m);
+        made[i] = Array.from({ length: copies }, () => ({ ...main }));
+        (flags.firesOnDeath ? onDeath : barrels).push(...made[i], ...(decor ? [decor] : []));
     });
     barrels.sort((a, b) => a.order - b.order);
     return { barrels, onDeath };
@@ -84,7 +103,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = (t
 function convertTurrets(owner: any, list: any[], tank: any, depth: number): any[] {
     return (owner.turrets || []).map((t: any, i: number) => ({
         x: t.xOffset || 0, y: t.yOffset || 0, angle: t.angle || 0, size: t.baseSize ?? 25,
-        above: t.aboveBody !== false, order: t.order || 0,
+        above: t.aboveBody !== false, order: t.order || 0, color: color(t.color),
         barrels: convertBarrels(list.filter(b => b.mountTurret === i).map(b => ({ ...b, mountTurret: undefined, mount: undefined })), tank, depth).barrels
     }));
 }
@@ -99,17 +118,21 @@ export function convertTank(t: any, id: number) {
         visibilityRateShooting: inv.lossOnAttack ?? 0.23, visibilityRateMoving: inv.lossOnMovement ?? 0.08, invisibilityRate: inv.gain ?? 0.03,
         fieldFactor: t.zoomMultiplier ?? 1, absorbtionFactor: t.knockbackMultiplier ?? 1, speed: t.speedMultiplier ?? 1, maxHealth: t.baseHealth ?? 50,
         preAddon: null, postAddon: null, sides: body.sides || 1, borderWidth: 15, barrels,
-        stats: STATS.map((name, i) => ({ name: t.statNames?.[i] ?? name, max: t.statsMaxLevel?.[i] ?? 7 })),
+        stats: STATS.map((name, i) => ({ name: t.statNames?.[i] || name, max: t.statsMaxLevel?.[i] ?? 7 })),
+        packId: t.id, autoRotate: body.spinSpeed || 0,
         modern: {
             turrets: convertTurrets(t, t.barrels || [], t, 0),
             shapes: shapes.map((s: any) => {
-                const mount = s.mountPart != null ? parts[s.mountPart] : null;
+                const mount = s.mountPart != null ? shapes[s.mountPart] : null;
                 return {
                     sides: s.sides < 3 ? 1 : s.sides, size: s.size ?? 50,
                     x: (s.xOffset || 0) + (mount?.xOffset || 0), y: (s.yOffset || 0) + (mount?.yOffset || 0),
-                    angle: s.angle || 0, spin: s.spinSpeed || 0, color: color(s.color) ?? (s.color == null ? 0 : null),
-                    star: !!s.star, fixed: !!s.fixedRotation, above: !!s.aboveBody, order: s.order || 0, solid: !!(s.collidable || s.aura),
-                    health: s.collidable ? s.health : undefined, regen: s.regen, damage: s.damage, knockback: s.knockback, aura: s.aura
+                    angle: s.angle || 0, spin: s.spinSpeed || 0, fixed: !!s.fixedRotation,
+                    color: color(s.color) === -1 ? undefined : color(s.color) ?? (s.color == null ? 0 : undefined),
+                    opacity: color(s.color) === -1 ? 0 : s.aura ? Math.min(alpha(s.color), 0.25) : alpha(s.color),
+                    star: !!s.star, above: !!s.aboveBody, order: s.order || 0,
+                    collidable: !!s.collidable, health: s.health, damage: s.damage, knockback: s.knockback,
+                    showHealth: s.showHealth !== false, unbreakable: !!s.unbreakable, aura: s.aura
                 };
             })
         }
