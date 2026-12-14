@@ -1,3 +1,4 @@
+import { beginChoice, pickStarter } from "./Misc/Starters";
 import * as config from "./config";
 import * as util from "./util";
 import { createHash } from "crypto";
@@ -263,7 +264,9 @@ export default class Client {
                     }
                 }
 
-                if ((flags & InputFlags.rightclick) && !(previousFlags & InputFlags.rightclick) && (player.currentTank === DevTank.Developer || player.currentTank === DevTank.Spectator)) {
+                const pressed = !(previousFlags & InputFlags.rightclick), spectating = player.currentTank === DevTank.Spectator;
+                // Spectators also follow a held button, so a missed click never strands them
+                if ((flags & InputFlags.rightclick) && ((spectating && (pressed || this.game.tick % 8 === 0)) || (pressed && (player.currentTank === DevTank.Developer || (player as any).definition?.blink)))) {
                     player.positionData.x = this.inputs.mouse.x;
                     player.positionData.y = this.inputs.mouse.y;
                     player.setVelocity(0, 0);
@@ -353,6 +356,7 @@ export default class Client {
                 const player = camera.cameraData.values.player;
                 if (!TankBody.isTank(player)) return;
                 const id: number = r.vi();
+                if ((player as any).choosing) return pickStarter(player, id);
                 const next = getTankById(id);
                 if (getTankById(player.currentTank)?.upgrades.includes(id) && next && next.levelRequirement <= camera.cameraData.values.level) player.setTank(id);
                 return;
@@ -552,6 +556,7 @@ export default class Client {
         this.inputs.movement.magnitude = 0;
 
         this.game.arena.spawnPlayer(tank, this); // Should be last
+        if (tank.currentTank === 0) beginChoice(this, tank);
     }
 
     private upgradeInfo = "";
@@ -561,9 +566,11 @@ export default class Client {
         const body = this.camera?.cameraData.values.player;
         const alive = body instanceof TankBody && body.hash !== 0;
         const tankNow = alive ? (body as TankBody).currentTank : 0, levelNow = alive ? this.camera!.cameraData.values.level : -1;
+        if (alive && (body as any).choosing && tick >= (body as any).chooseUntil) pickStarter(body, (body as any).choosing[0]);
+        const cheat = this.accessLevel >= config.AccessLevel.BetaAccess || this.game.arena.arenaData.values.flags & ArenaFlags.canUseCheats ? 1 : 0;
         if (this.upgradeInfo !== tankNow + "," + levelNow) {
             this.upgradeInfo = tankNow + "," + levelNow;
-            this.write().u8(0x20).vi(tankNow).vi(levelNow).send();
+            this.write().u8(0x20).vi(tankNow).vi(levelNow).vi(cheat).send();
         }
         // Handle client inputs.
         const movement: VectorAbstract = { x: 0, y: 0 };
@@ -602,7 +609,7 @@ export default class Client {
             this.camera.cameraData.flags &= ~CameraFlags.showingDeathStats;
         }
 
-        if (tick >= this.lastPingTick + 60 * config.tps) {
+        if (tick >= this.lastPingTick + 15 * 60 * config.tps) {
             return this.terminate();
         }
         
@@ -627,3 +634,4 @@ export default class Client {
         return `Client(${this.accessLevel}) { ${tokens.join(', ')} }`
     }
 }
+
