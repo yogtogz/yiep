@@ -1,3 +1,4 @@
+import { neural } from "../Misc/Neural";
 import Client from "../Client";
 import { Color, ColorsHexCode, ArenaFlags, ValidScoreboardIndex, ClientBound } from "../Const/Enums";
 import { TeamEntity } from "../Entity/Misc/TeamEntity";
@@ -157,6 +158,7 @@ export default class TagArena extends ArenaEntity {
                 this.getTeamScore(leaderTeam) === arenaPlayerCount &&
                 arenaPlayerCount >= MIN_PLAYERS
             ) { // If all alive players are on the leading team, it has won since all other team's players have died
+                neural.gameOver(this, tank => tank.relationsData.values.team === leaderTeam);
                 this.game.broadcastMessage(
                     `${leaderTeam.teamName} HAS WON THE GAME!`,
                     ColorsHexCode[leaderTeam.teamData.values.teamColor],
@@ -193,3 +195,4 @@ export default class TagArena extends ArenaEntity {
         }
     }
 }
+
