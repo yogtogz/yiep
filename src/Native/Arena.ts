@@ -61,6 +61,7 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
     /** Scoreboard leader */
     public leader: TankBody | null = null;
     public bots = new BotManager(this);
+    public walls: any[] = [];
 
     /** Controller of all shapes in the arena. */
     protected shapes = new ShapeManager(this);
