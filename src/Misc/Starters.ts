@@ -15,7 +15,7 @@ export function beginChoice(client: any, tank: any) {
     const ids = starters();
     if (ids.length < 2) return;
     tank.setTank(-1 - DevTankDefinitions.findIndex((t: any) => t.name === "Choosing"));
-    Object.assign(tank, { choosing: ids, chooseUntil: tank.game.tick + 750 });
+    Object.assign(tank, { choosing: ids, choosingTank: tank.currentTank, chooseUntil: tank.game.tick + 750 });
     tank.isPhysical = false;
     tank.styleData.opacity = 0;
     const writer = client.write().u8(0x22).vu(ids.length);
