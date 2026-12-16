@@ -227,7 +227,7 @@ export default class Barrel extends ObjectEntity {
         if (!this.tank.rootParent.deletionAnimation){
             this.attemptingShot = this.definition.onSecondary ? this.tank.inputs.attemptingRepel() : this.tank.inputs.attemptingShot();
             // Burst barrels only fire when their projectile explodes
-            if (!this.definition.burstOnly) this.shootCycle.tick();
+            if (!this.definition.burstOnly && !(this as any).disabled) this.shootCycle.tick();
         }
 
         super.tick(tick);
