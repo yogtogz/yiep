@@ -28,6 +28,7 @@ export default class MazeWall extends ObjectEntity {
 
     public constructor(arena: ArenaEntity, x: number, y: number, width: number, height: number) {
         super(arena.game);
+        arena.walls?.push(this as any);
 
         this.setGlobalEntity();
 
@@ -51,3 +52,4 @@ export default class MazeWall extends ObjectEntity {
     
     public applyPhysics() {} // These never move, so no need to do this either
 }
+
