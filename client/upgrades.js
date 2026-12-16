@@ -124,6 +124,22 @@
         return canvas;
     }
 
+    // The game keeps pulling focus back to its canvas, which turned every key typed in my boxes into a game key
+    const holdsFocus = node => node && /^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName) && node.closest?.(".ui");
+    const nativeFocus = HTMLElement.prototype.focus, nativeBlur = HTMLElement.prototype.blur;
+    HTMLElement.prototype.focus = function (...args) {
+        if (holdsFocus(document.activeElement) && this !== document.activeElement && !this.closest(".ui")) return;
+        return nativeFocus.apply(this, args);
+    };
+    HTMLElement.prototype.blur = function () {
+        if (holdsFocus(this) && !this.leaving) return;
+        return nativeBlur.call(this);
+    };
+    // Escape or Enter hands the keyboard back to the game
+    document.addEventListener("keydown", e => {
+        if ((e.key === "Escape" || e.key === "Enter") && holdsFocus(e.target)) { e.target.leaving = true; nativeBlur.call(e.target); e.target.leaving = false; }
+    }, true);
+
     const el = (tag, props = {}, ...children) => {
         const node = Object.assign(document.createElement(tag), props);
         node.append(...children);
