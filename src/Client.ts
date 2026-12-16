@@ -1,4 +1,5 @@
 import { beginChoice, pickStarter } from "./Misc/Starters";
+import { saveTank } from "./Misc/TankSaver";
 import * as config from "./config";
 import * as util from "./util";
 import { createHash } from "crypto";
@@ -265,6 +266,20 @@ export default class Client {
                 }
 
                 const pressed = !(previousFlags & InputFlags.rightclick), spectating = player.currentTank === DevTank.Spectator;
+                const jump = () => {
+                    player.positionData.x = this.inputs.mouse.x;
+                    player.positionData.y = this.inputs.mouse.y;
+                    player.setVelocity(0, 0);
+                    player.entityState |= EntityStateFlags.needsCreate | EntityStateFlags.needsDelete;
+                };
+                if ((player as any).definition?.kickHammer) {
+                    // Kick Hammer: a quick right click teleports, holding it for a second shows or hides the hammer
+                    if (pressed && (flags & InputFlags.rightclick)) this.rightDown = this.game.tick;
+                    if (!(flags & InputFlags.rightclick) && (previousFlags & InputFlags.rightclick)) {
+                        if (this.game.tick - this.rightDown < 25) jump();
+                        else (player as any).hammerVisible = !(player as any).hammerVisible;
+                    }
+                }
                 // Spectators also follow a held button, so a missed click never strands them
                 if ((flags & InputFlags.rightclick) && ((spectating && (pressed || this.game.tick % 8 === 0)) || (pressed && (player.currentTank === DevTank.Developer || (player as any).definition?.blink)))) {
                     player.positionData.x = this.inputs.mouse.x;
@@ -359,6 +374,14 @@ export default class Client {
                 if ((player as any).choosing) return pickStarter(player, id);
                 const next = getTankById(id);
                 if (getTankById(player.currentTank)?.upgrades.includes(id) && next && next.levelRequirement <= camera.cameraData.values.level) player.setTank(id);
+                return;
+            }
+            case 0x23 as ServerBound: { // tank editor save
+                if (this.accessLevel >= config.AccessLevel.FullAccess) saveTank(this, r.stringNT());
+                return;
+            }
+            case 0x24 as ServerBound: { // spectator zoom
+                this.zoom = Math.max(0.25, Math.min(8, Math.pow(1.25, r.vi())));
                 return;
             }
             case ServerBound.TankUpgrade: {
@@ -560,6 +583,8 @@ export default class Client {
     }
 
     private upgradeInfo = "";
+    private zoom = 1;
+    private rightDown = 0;
 
     public tick(tick: number) {
         // Upgrade menu: tell the client its tank and level when they change
@@ -567,7 +592,8 @@ export default class Client {
         const alive = body instanceof TankBody && body.hash !== 0;
         const tankNow = alive ? (body as TankBody).currentTank : 0, levelNow = alive ? this.camera!.cameraData.values.level : -1;
         if (alive && (body as any).choosing && tick >= (body as any).chooseUntil) pickStarter(body, (body as any).choosing[0]);
-        const cheat = this.accessLevel >= config.AccessLevel.BetaAccess || this.game.arena.arenaData.values.flags & ArenaFlags.canUseCheats ? 1 : 0;
+        const cheat = this.accessLevel >= config.AccessLevel.FullAccess ? 2 : this.accessLevel >= config.AccessLevel.BetaAccess || this.game.arena.arenaData.values.flags & ArenaFlags.canUseCheats ? 1 : 0;
+        if (alive && (body as any).definition?.name === "Spectator") this.camera!.setFieldFactor(0.3 * this.zoom); // wheel zoom for spectators
         if (this.upgradeInfo !== tankNow + "," + levelNow) {
             this.upgradeInfo = tankNow + "," + levelNow;
             this.write().u8(0x20).vi(tankNow).vi(levelNow).vi(cheat).send();
