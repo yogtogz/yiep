@@ -8,7 +8,7 @@ import Drone from "./Projectile/Drone";
 import Trap from "./Projectile/Trap";
 import { Inputs } from "../AI";
 import { HealthGroup } from "../../Native/FieldGroups";
-import { InputFlags, PhysicsFlags, PositionFlags, StyleFlags } from "../../Const/Enums";
+import { HealthFlags, InputFlags, PhysicsFlags, PositionFlags, StyleFlags } from "../../Const/Enums";
 
 // Classes are created on first use, which avoids circular import crashes.
 let Hitbox: any;
@@ -28,6 +28,8 @@ function turret(owner: any, t: any) {
     prepare(t.barrels);
     const made: any = new AutoTurret(owner, t.barrels[0], t.size);
     for (const d of t.barrels.slice(1)) new Barrel(made, d);
+    made.isPhysical = false;
+    made.physicsData.values.pushFactor = made.physicsData.values.absorbtionFactor = 0;
     made.positionData.values.x = t.x * owner.scaleFactor;
     made.positionData.values.y = t.y * owner.scaleFactor;
     made.ai.inputs.mouse.angle = t.angle;
@@ -45,6 +47,8 @@ function shape(owner: any, s: any) {
     g.positionData.values.y = s.y * owner.scaleFactor;
     g.styleData.values.color = s.color ?? owner.styleData.values.color;
     g.styleData.values.opacity = s.opacity ?? 1;
+    g.isPhysical = false; // decoration only, the hitbox handles collisions
+    g.physicsData.values.pushFactor = g.physicsData.values.absorbtionFactor = 0;
     if (s.star) g.styleData.values.flags |= StyleFlags.isStar;
     if (s.above) g.styleData.values.flags |= StyleFlags.showsAboveParent;
     if (s.collidable && s.health && s.showHealth) {
@@ -54,29 +58,35 @@ function shape(owner: any, s: any) {
     return g;
 }
 
-/** Body shapes, turrets and draw order for a modern tank. */
-export function attachModern(owner: any, data: any) {
-    prepare(owner.barrels);
-    const layers: [number, any][] = owner.barrels.map((b: any) => {
-        if (b.definition.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
-        return [b.definition.order, b];
-    });
-    for (const s of data.shapes) {
+/** Creates barrels, body shapes and turrets in the pack's layer order (bottom first), so every client draws them the same way. */
+export function attachModern(owner: any, data: any, barrelDefs?: any[]) {
+    type Item = { key: number; make: () => any };
+    const items: Item[] = [];
+    const lift = (above: boolean, order: number) => (above ? 1e6 : 0) + order;
+    for (const d of barrelDefs || []) items.push({ key: lift(d.above, d.order), make: () => {
+        const b = new Barrel(owner, d);
+        owner.barrels.push(b);
+        if (d.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
+        return b;
+    } });
+    data.shapes.forEach((s: any, index: number) => items.push({ key: s.aura ? -1e6 : lift(s.above, s.order), make: () => {
         const visual = shape(owner, s);
-        layers.push([s.aura ? -1 : s.order, visual]);
-        if (s.collidable || s.aura) newHitbox(owner, s, visual);
-    }
-    for (const t of data.turrets) layers.push([t.order, turret(owner, t)]);
-    layers.sort((a, b) => a[0] - b[0]);
-    for (const [, entity] of layers) entity.styleData.zIndex = owner.game.entities.zIndex++;
+        if (s.collidable || s.aura) newHitbox(owner, s, visual, index);
+        return visual;
+    } }));
+    for (const t of data.turrets) items.push({ key: lift(t.above, t.order), make: () => turret(owner, t) });
+    items.sort((a, b) => a.key - b.key);
+    for (const item of items) item.make().styleData.zIndex = owner.game.entities.zIndex++;
+    prepare(owner.barrels);
 }
 
 /** The invisible solid half of a body part: takes hits, deals body damage and runs auras. */
-function newHitbox(holder: any, options: any, visual: any) {
+function newHitbox(holder: any, options: any, visual: any, index: number) {
     Hitbox ??= class extends LivingEntity {
-        public constructor(holder: any, o: any, visual: any) {
+        public constructor(holder: any, o: any, visual: any, index: number) {
             super(holder.game);
-            Object.assign(this as any, { holder, o, visual, holderHash: holder.hash, tankId: holder._currentTank, down: 0, age: 0 });
+            this.healthData.flags |= HealthFlags.hiddenHealthbar; // the visible half shows the bar, if the pack wants one
+            Object.assign(this as any, { holder, o, visual, index, holderHash: holder.hash, tankId: holder._currentTank, down: 0, age: 0 });
             this.relationsData.values.owner = holder;
             this.relationsData.values.team = holder.relationsData.values.team;
             this.physicsData.values.sides = o.sides;
@@ -88,6 +98,14 @@ function newHitbox(holder: any, options: any, visual: any) {
             if (o.health) this.healthData.values.health = this.healthData.values.maxHealth = o.health;
             this.isPhysical = !!o.collidable;
             (this as any).follow();
+        }
+        /** Barrels mounted on a part vanish with it and come back when it does. */
+        public carry(gone: boolean) {
+            for (const b of (this as any).holder.barrels) {
+                if (b.definition.part !== (this as any).index) continue;
+                b.disabled = gone;
+                b.styleData.opacity = gone || b.definition.invisible ? 0 : 1;
+            }
         }
         public follow() {
             const { holder, o } = this as any;
@@ -112,6 +130,7 @@ function newHitbox(holder: any, options: any, visual: any) {
                 self.down = RESPAWN;
                 this.isPhysical = false;
                 self.visual.styleData.opacity = 0;
+                self.carry(true);
             }
         }
         public tick(tick: number) {
@@ -123,6 +142,7 @@ function newHitbox(holder: any, options: any, visual: any) {
                     this.healthData.health = this.healthData.values.maxHealth;
                     this.isPhysical = true;
                     self.visual.styleData.opacity = o.opacity ?? 1;
+                    self.carry(false);
                 }
                 return;
             }
@@ -156,7 +176,7 @@ function newHitbox(holder: any, options: any, visual: any) {
             }
         }
     };
-    new Hitbox(holder, options, visual);
+    new Hitbox(holder, options, visual, index);
 }
 
 /** Projectiles that carry their own barrels, turrets, body parts or spin. */
