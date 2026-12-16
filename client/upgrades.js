@@ -2,7 +2,7 @@
 // Must load before game_load.js so it can read the upgrade packet first.
 (() => {
     const PACKET = 0x20, NativeSocket = window.WebSocket;
-    let socket, starters = null, tanks = new Map(), colors = {}, state = "";
+    let socket, starters = null, tanks = new Map(), colors = {}, state = "", current = { tank: 0, level: -1, cheat: 0 }, ignored = null;
     const load = () => Promise.all(["api/tanks", "api/colors"].map(u => fetch(u).then(r => r.json()))).then(([t, c]) => {
         t.forEach((d, i) => d && tanks.set(d.id ?? i, d));
         colors = c;
@@ -36,12 +36,13 @@
                 }
                 const tank = signed(), level = signed(), cheat = signed();
                 state = tank + "," + level;
+                current = { tank, level, cheat };
                 if (level < 0) starters = null;
                 ready.then(() => {
                     if (state !== tank + "," + level) return;
                     if (tank >= 0) starters = null;
                     show(tank, level);
-                    toolbar(level >= 0, !!cheat);
+                    toolbar(level >= 0, cheat);
                 });
             });
             this.addEventListener("close", () => { starters = null; show(0, -1); toolbar(false); });
@@ -57,59 +58,69 @@
 
     const hex = (id, fallback) => colors[id] !== undefined ? "#" + colors[id].toString(16).padStart(6, "0") : fallback;
 
-    function draw(def) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 160;
-        const g = canvas.getContext("2d");
-        const shapes = def.modern?.shapes || [], turrets = def.modern?.turrets || [];
-        let reach = 70;
-        for (const b of def.barrels) reach = Math.max(reach, Math.hypot((b.distance || 0) + b.size, Math.abs(b.offset) + b.width / 2));
-        for (const s of shapes) reach = Math.max(reach, Math.hypot(s.x, s.y) + s.size);
-        g.translate(80, 80);
-        g.scale(74 / reach, 74 / reach);
-        g.lineWidth = 6;
-        g.lineJoin = "round";
-        g.strokeStyle = "#555";
-        const paint = fill => { g.fillStyle = fill; g.fill(); g.stroke(); };
-        const poly = (sides, radius, fill, x = 0, y = 0, angle = 0) => {
-            g.beginPath();
+    const shade = (color, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(color.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+
+    /** Everything a tank is made of, bottom layer first, with the body in between (above-body parts come after it). */
+    function layers(def) {
+        const body = def.bossColor ?? def.bodyColor, bodyColor = hex(body, "#00b2e1");
+        const out = [], lift = (above, order) => (above ? 1e6 : 0) + (order || 0);
+        const barrel = b => g => {
+            if (b.invisible) return;
+            g.save(); g.rotate(b.angle); g.translate(b.distance || 0, b.offset);
+            const w = b.width / 2, far = b.isTrapezoid ? w * 1.75 : w, start = b.trapezoidDirection ? far : w, end = b.trapezoidDirection ? w : far;
+            g.beginPath(); g.moveTo(0, -start); g.lineTo(b.size, -end); g.lineTo(b.size, end); g.lineTo(0, start); g.closePath();
+            fill(g, hex(b.color, "#999999")); g.restore();
+        };
+        const poly = (sides, radius, color, x = 0, y = 0, angle = 0, alpha = 1) => g => {
+            g.save(); g.globalAlpha = alpha; g.beginPath();
             if (sides < 3) g.arc(x, y, radius, 0, 7);
-            else for (let i = 0; i < sides; i++) {
-                const a = angle + (i + 0.5) * Math.PI * 2 / sides;
-                g.lineTo(x + radius * Math.cos(a), y + radius * Math.sin(a));
-            }
-            g.closePath();
-            paint(fill);
+            else for (let i = 0; i < sides; i++) { const a = angle + (i + 0.5) * Math.PI * 2 / sides; g.lineTo(x + radius * Math.cos(a), y + radius * Math.sin(a)); }
+            g.closePath(); fill(g, color); g.restore();
         };
-        const barrel = b => {
-            g.save();
-            g.rotate(b.angle);
-            g.translate(b.distance || 0, b.offset);
-            const w = b.width / 2, far = b.isTrapezoid ? w * 1.75 : w;
-            const start = b.trapezoidDirection ? far : w, end = b.trapezoidDirection ? w : far;
-            g.beginPath();
-            g.moveTo(0, -start); g.lineTo(b.size, -end); g.lineTo(b.size, end); g.lineTo(0, start);
-            g.closePath();
-            paint(hex(b.color, "#999"));
-            g.restore();
+        for (const b of def.barrels) out.push([lift(b.above, b.order), barrel(b)]);
+        (def.modern?.shapes || []).forEach(s => out.push([s.aura ? -1e6 : lift(s.above, s.order), poly(s.sides, s.size * (s.sides > 2 ? 1 : 1), hex(s.color ?? body, bodyColor), s.x, s.y, s.angle, s.opacity ?? 1)]));
+        for (const t of def.modern?.turrets || []) out.push([lift(t.above, t.order), g => {
+            for (const b of t.barrels.length ? t.barrels : [{ angle: t.angle, offset: 0, size: 40, width: 28 }]) { g.save(); g.translate(t.x, t.y); barrel(b)(g); g.restore(); }
+            poly(1, t.size, t.color === -1 ? "#999999" : hex(t.color ?? body, "#999999"), t.x, t.y, 0, t.color === -1 ? 0 : 1)(g);
+        }]);
+        out.sort((a, b) => a[0] - b[0]);
+        const base = [];
+        if (/smasher|landmine/.test(def.postAddon)) base.push(poly(6, 57, "#555555"));
+        if (def.postAddon === "spike") for (let i = 0; i < 4; i++) base.push(poly(3, 66, "#555555", 0, 0, i * Math.PI / 6));
+        const bodyPaint = poly(def.sides, def.sides === 4 ? 46 : def.baseSizeOverride || 50, bodyColor);
+        return [...base, ...out.filter(l => l[0] < 1e6).map(l => l[1]), bodyPaint, ...out.filter(l => l[0] >= 1e6).map(l => l[1])];
+    }
+    const fill = (g, color) => { g.fillStyle = color; g.fill(); g.strokeStyle = shade(color, 0.76); g.stroke(); };
+
+    // One loop turns every visible preview, like the vanilla upgrade boxes
+    const previews = new Set();
+    let last = 0;
+    requestAnimationFrame(function spin(now) {
+        requestAnimationFrame(spin);
+        if (now - last < 33) return;
+        last = now;
+        for (const p of previews) { if (p.canvas.isConnected) p.render(now / 2600); else previews.delete(p); }
+    });
+
+    function draw(def) {
+        const canvas = document.createElement("canvas"), parts = layers(def), size = 128 * Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = canvas.height = size;
+        const shapes = def.modern?.shapes || [];
+        let reach = 78;
+        for (const b of def.barrels) reach = Math.max(reach, Math.hypot((b.distance || 0) + b.size, Math.abs(b.offset) + b.width));
+        for (const s of shapes) reach = Math.max(reach, Math.hypot(s.x, s.y) + s.size);
+        const g = canvas.getContext("2d");
+        const render = turn => {
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.clearRect(0, 0, size, size);
+            g.translate(size / 2, size / 2);
+            g.scale(size * 0.46 / reach, size * 0.46 / reach);
+            g.rotate(turn);
+            g.lineWidth = 7; g.lineJoin = "round";
+            for (const paint of parts) paint(g);
         };
-        const body = def.bossColor ?? def.bodyColor;
-        const bodyColor = hex(body, "#00b2e1");
-        const shape = s => poly(s.sides, s.size, hex(s.color ?? body, bodyColor), s.x, s.y, s.angle);
-        if (/smasher|landmine/.test(def.postAddon)) poly(6, 57, "#555");
-        if (def.postAddon === "spike") for (let i = 0; i < 4; i++) poly(3, 66, "#555", 0, 0, i * Math.PI / 6);
-        shapes.filter(s => !s.above).forEach(shape);
-        def.barrels.forEach(barrel);
-        const radius = def.sides === 4 ? 46 : def.baseSizeOverride || 50;
-        poly(def.sides, radius, bodyColor);
-        shapes.filter(s => s.above).forEach(shape);
-        for (const t of turrets) {
-            for (const b of t.barrels.length ? t.barrels : [{ angle: t.angle, offset: 0, size: 40, width: 28 }]) {
-                g.save(); g.translate(t.x, t.y); barrel(b); g.restore();
-            }
-            poly(1, t.size, "#999", t.x, t.y);
-        }
-        if (/auto/.test(def.postAddon)) poly(1, 20, "#999");
+        render(0);
+        previews.add({ canvas, render });
         return canvas;
     }
 
@@ -120,17 +131,18 @@
     };
     const CSS = `.ui{position:fixed;z-index:50;font:bold 13px Ubuntu,sans-serif;color:#fff}
 .ui *{box-sizing:border-box;font:inherit}.ui b,.ui span,.ui h3{-webkit-text-stroke:3px #333;paint-order:stroke fill}
-#upg{top:70px;left:12px;display:grid;grid-template-columns:repeat(3,clamp(70px,12vmin,104px));gap:8px;max-height:calc(100vh - 290px);min-height:110px;overflow-y:auto;scrollbar-width:thin}
-#upg.start{top:50%;left:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,clamp(90px,16vmin,130px));max-height:80vh}
-#upg:empty{display:none}#upg h3{grid-column:1/-1;margin:0;text-align:center;font-size:24px}
-#upg button{position:relative;aspect-ratio:1;border:4px solid #555;border-radius:6px;padding:0;cursor:pointer;color:#fff;overflow:hidden}
-#upg button:hover{filter:brightness(1.12)}#upg canvas{width:100%;height:100%;object-fit:contain;padding:8px 8px 14px}
-#upg span{position:absolute;left:0;right:0;bottom:2px;font-size:12px;line-height:1.1;text-align:center}
-#bar{top:8px;left:12px;display:flex;gap:8px}
-#bar button{width:54px;height:54px;border:4px solid #555;border-radius:8px;background:#999;color:#fff;font-size:24px;cursor:pointer}
-#menu{top:70px;left:370px;width:300px;max-height:70vh;overflow:auto;background:#777e;border:4px solid #555;border-radius:8px;padding:10px}
-#menu button{margin:3px;padding:6px 10px;border:3px solid #555;border-radius:6px;background:#00b2e1;color:#fff;cursor:pointer}
-#menu input{width:calc(50% - 8px);margin:3px;padding:5px;border:3px solid #555;border-radius:6px;background:#eee;color:#222}`;
+#upg{top:76px;left:12px;display:grid;grid-template-columns:repeat(3,clamp(72px,12vmin,108px));gap:8px;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:thin;padding:0 4px 4px 0}
+#upg.start{top:50%;left:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,clamp(96px,17vmin,136px));max-height:86vh}
+#upg:empty{display:none}#upg h3{grid-column:1/-1;margin:0;text-align:center;font-size:26px}#upg h4{grid-column:1/-1;margin:0;font-size:15px;-webkit-text-stroke:3px #333;paint-order:stroke fill}
+#upg button.card{position:relative;aspect-ratio:1;border:4px solid #444;border-radius:5px;padding:0;cursor:pointer;color:#fff;overflow:hidden;box-shadow:0 2px 0 #0004}
+#upg button.card:hover{filter:brightness(1.1)}#upg canvas{position:absolute;inset:0;width:100%;height:100%;padding-bottom:12%}
+#upg span{position:absolute;left:0;right:0;bottom:3px;font-size:13px;line-height:1.05;text-align:center}
+#upg .ignore{grid-column:1/-1;padding:5px;border:4px solid #444;border-radius:5px;background:#777;color:#fff;cursor:pointer}
+#bar{top:12px;left:12px;display:flex;gap:8px}
+#bar button{width:52px;height:52px;border:4px solid #444;border-radius:6px;background:#8a8a8a;color:#fff;font-size:24px;cursor:pointer}#bar button:hover{background:#9a9a9a}
+#menu{top:76px;left:380px;width:310px;max-height:70vh;overflow:auto;background:#777e;border:4px solid #444;border-radius:6px;padding:10px}
+#menu button{margin:3px;padding:6px 10px;border:3px solid #444;border-radius:5px;background:#00b2e1;color:#fff;cursor:pointer}
+#menu input{width:calc(50% - 8px);margin:3px;padding:5px;border:3px solid #444;border-radius:5px;background:#eee;color:#222}`;
 
     // Keep clicks on the menus from shooting in the game
     const box = (id, parent = document.body) => {
@@ -146,26 +158,32 @@
     let panel, bar, menu, open = "";
     function show(tankId, level) {
         const ids = starters || (tanks.get(tankId)?.upgrades || []).filter(id => tanks.get(id)?.levelRequirement <= level);
-        const list = level < 0 ? [] : ids.map(id => tanks.get(id)).filter(Boolean);
+        const list = level < 0 || (!starters && ignored === tankId) ? [] : ids.map(id => tanks.get(id)).filter(Boolean);
         panel ||= box("upg");
         panel.classList.toggle("start", !!starters);
         const tints = ["#96faf5", "#b4fa96", "#fa9696", "#fae196", "#96b4fa", "#d296fa"];
-        panel.replaceChildren(...(starters && list.length ? [el("h3", { textContent: "Choose your tank" })] : []), ...list.map((def, i) => {
-            const node = el("button", {}, draw(def), el("span", { textContent: def.name }));
+        panel.replaceChildren(...(list.length ? [el(starters ? "h3" : "h4", { textContent: starters ? "Choose your tank" : "Upgrades" })] : []), ...list.map((def, i) => {
+            const node = el("button", { className: "card" }, draw(def), el("span", { textContent: def.name }));
             const tint = tints[i % tints.length];
-            node.style.background = `linear-gradient(${tint} 50%, color-mix(in srgb, ${tint} 75%, #000) 50%)`;
+            node.style.background = `linear-gradient(${tint} 50%, ${shade(tint, 0.8)} 50%)`;
             node.onclick = () => { node.blur(); send(def.id); };
             return node;
-        }));
+        }), ...(list.length && !starters ? [el("button", { className: "ignore", textContent: "Ignore", onclick: () => { ignored = tankId; show(tankId, level); } })] : []));
     }
 
     function toolbar(alive, cheat) {
         bar ||= box("bar");
-        if (!cheat) openMenu("");
+        if (!cheat || !alive) openMenu("");
         bar.replaceChildren(...(alive ? [button("\u21A9", () => location.reload(), "Leave"),
-            ...(cheat ? [button("\u2697", () => openMenu("cheats"), "Cheats"), button("\u26E8", () => openMenu("admin"), "Admin")] : [])] : []));
-        if (!alive) openMenu("");
+            ...(cheat ? [button("\u2697", () => openMenu("cheats"), "Cheats"), button("\u26E8", () => openMenu("admin"), "Admin")] : []),
+            ...(cheat > 1 ? [button("\u270E", openEditor, "Tank editor")] : [])] : []));
     }
+
+    function openEditor() {
+        if (window.openTankEditor) return window.openTankEditor();
+        document.head.append(el("script", { src: "editor.js", onload: () => window.openTankEditor() }));
+    }
+    window.tankEditorHooks = { send: bytes => socket?.readyState === NativeSocket.OPEN && socket.send(new Uint8Array(bytes)), hex, run, box, el, button };
 
     function openMenu(name) {
         open = open === name ? "" : name;
@@ -194,9 +212,22 @@
         menu.append(quick("Kill all", "admin_kill_all"), quick("Close arena", "admin_close_arena"), quick("Show console", "con_toggle"));
     }
 
+    // Hotkeys work whenever a tank is alive, unless the name box is open
     window.addEventListener("keydown", e => {
-        if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === "INPUT" || !bar?.childElementCount) return;
+        const typing = document.getElementById("textInputContainer")?.style.display === "block" || (e.target.tagName === "INPUT" && e.target.closest(".ui"));
+        if (e.repeat || e.ctrlKey || e.metaKey || typing || current.level < 0 || !current.cheat) return;
         if (e.code === "KeyB") run("game_godmode");
         if (e.code === "KeyI") run("game_get_id");
     }, true);
+
+    // Spectators zoom with the wheel
+    let zoom = 0;
+    window.addEventListener("wheel", e => {
+        if (tanks.get(current.tank)?.name !== "Spectator" || e.target.closest?.(".ui")) return;
+        zoom += e.deltaY > 0 ? 1 : -1;
+        let n = ((zoom << 1) ^ (zoom >> 31)) >>> 0;
+        const bytes = [0x24];
+        do { bytes.push((n & 0x7f) | (n > 0x7f ? 0x80 : 0)); n >>>= 7; } while (n);
+        socket?.send(new Uint8Array(bytes));
+    }, { passive: true });
 })();
