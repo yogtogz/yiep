@@ -1,4 +1,5 @@
 import { ColorsHexCode } from "./Enums";
+import PackContent from "./PackContent.json";
 
 const STATS = ["Movement Speed", "Reload", "Bullet Damage", "Bullet Penetration", "Bullet Speed", "Body Damage", "Max Health", "Health Regen"];
 const DRONES = ["drone", "necrodrone", "swarm", "minion"];
@@ -14,6 +15,7 @@ export function color(c: any): number | undefined {
     if (!m) return undefined;
     if (m[2] === "00") return -1;
     const hex = parseInt(m[1], 16);
+    for (let i = 0; i < 19; ++i) if ((ColorsHexCode as any)[i] === hex) return i;
     if (!colorIds.has(hex)) {
         const id = 20 + colorIds.size;
         (ColorsHexCode as any)[id] = hex;
@@ -25,9 +27,11 @@ export const alpha = (c: any): number => typeof c === "string" && c.length === 9
 
 /** The client only draws one flare shape (tip = 1.75 x base). Other ratios are built from two barrels. */
 function flare(def: any, root: number, ratio: number): [any, any?] {
-    if (Math.abs(ratio - 1.75) < 0.03 || Math.abs(ratio - 1 / 1.75) < 0.02) return [def];
     const sized = (width: number, extra: any) => ({ ...def, ...extra, width, bullet: { ...def.bullet, sizeRatio: def.bullet.sizeRatio * def.width / width } });
     if (Math.abs(ratio - 1) <= 0.04) return [sized(root, { isTrapezoid: false })];
+    // Close to the client's own flare: one barrel with the tip stretched to match
+    if (ratio >= 1.45 && ratio <= 2.1) return [sized(root * ratio / 1.75, { isTrapezoid: true, trapezoidDirection: 0 })];
+    if (ratio >= 0.5 && ratio <= 0.72) return [sized(root * ratio, { isTrapezoid: true, trapezoidDirection: Math.PI })];
     const L = def.size, look = (extra: any) => ({ ...def, bullet: { ...def.bullet, type: "none", custom: undefined }, recoil: 0, addon: null, isTrapezoid: false, droneCount: undefined, ...extra });
     if (ratio > 1.75) return [sized(root, { isTrapezoid: false }), look({ isTrapezoid: true, trapezoidDirection: 0, width: root * ratio / 1.75, size: L / 2, distance: def.distance + L / 2 })];
     if (ratio > 1) return [sized(root * ratio / 1.75, { isTrapezoid: true, trapezoidDirection: 0 }), look({ width: root, size: L * (1.75 / ratio - 1) / 0.75 })];
@@ -74,7 +78,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = ta
         const def: any = {
             angle, offset, distance, size: b.distance ?? 95, width, delay: b.delay || 0, reload: b.reloadMultiplier ?? 1,
             recoil: type === "none" ? 0 : b.recoilMultiplier ?? 1, isTrapezoid: m !== 1, trapezoidDirection: m < 1 ? Math.PI : 0,
-            addon: null, order: b.order || 0, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
+            addon: null, order: b.order || 0, part: b.mountPart ?? undefined, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
             bullet: {
                 type, custom,
                 sizeRatio: (b.bulletSizeMultiplier ?? 1) * h * 42 / width * (type === "trap" ? 0.8 : 1),
@@ -159,5 +163,8 @@ export function loadModern(raw: any[]): any[] {
         for (const ref of t.advancesInto || []) link(i, resolve(ref));
         for (const ref of t.upgradesFrom || []) link(resolve(ref), i);
     });
+    // Starter tanks are picked at spawn, never offered as upgrades
+    const starterIds = ((PackContent as any).starters || []).map((n: string) => defs.findIndex(t => !!t && t.name.trim() === n));
+    for (const t of defs) if (t) t.upgrades = t.upgrades.filter((id: number) => !starterIds.includes(id));
     return defs;
 }
