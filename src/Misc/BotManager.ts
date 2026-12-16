@@ -27,7 +27,11 @@ export default class BotManager {
     public tick(tick: number) {
         neural.tick(this.arena, tick);
         this.blocked = this.blocked.filter(until => until > tick);
-        this.bots = this.bots.filter(bot => bot.tick(tick));
+        this.bots = this.bots.filter(bot => {
+            const alive = bot.tick(tick);
+            if (!alive && (bot.tank as any).kicked) this.blocked.push(tick + 60 * 25);
+            return alive;
+        });
         const players = this.arena.game.clients.size;
         const wanted = Math.max(0, (players < BOTS.length ? BOTS[players] : 20) - this.blocked.length);
         if (this.bots.length > wanted) this.bots.pop()!.destroy();
@@ -39,7 +43,7 @@ export default class BotManager {
             const bot = new AIPlayer(this.arena.game, { name: free[Math.floor(Math.random() * free.length)] });
             // Spawning through the arena gives bots the right team and spawn point in every mode
             this.arena.spawnPlayer(bot.tank, { camera: bot.camera, isBot: true } as any);
-            (bot as any).ai.viewRange = 0; // Brain.ts decides, not the drone AI
+            bot.takeOver(); // Brain.ts decides, not the drone AI
             const ids = starters();
             if (ids.length > 1) bot.tank.setTank(ids[Math.floor(Math.random() * ids.length)]);
             this.bots.push(bot);
@@ -48,7 +52,11 @@ export default class BotManager {
             const tank: any = bot.tank;
             let mind = this.minds.get(bot);
             if (!mind) this.minds.set(bot, (mind = {}));
-            if (!mind.action || (tick + tank.id) % 3 === 0) mind.action = decide(tank, sense(tank), mind);
+            if (!mind.action || (tick + tank.id) % 3 === 0) {
+                const senses = sense(tank);
+                mind.action = decide(tank, senses, mind);
+                if (tick % 12 === tank.id % 12) neural.teach(tank, senses, mind.action);
+            }
             apply(tank, mind.action);
         }
     }
