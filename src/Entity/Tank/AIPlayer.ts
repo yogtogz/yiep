@@ -37,6 +37,15 @@ export default class AIPlayer {
     public options: Required<AIPlayerOptions>;
 
     private _lastCheckedLevel = 1;
+    /** Driven by Misc/Brain.ts instead of the drone AI */
+    public manual = false;
+    public noUpgrade = false;
+
+    public takeOver() {
+        this.manual = true;
+        const i = this.game.entities.AIs.indexOf(this.ai);
+        if (i !== -1) this.game.entities.AIs.splice(i, 1);
+    }
     private heading = Math.random() * Math.PI * 2;
 
     public constructor(game: GameServer, options: AIPlayerOptions = {}) {
@@ -81,7 +90,7 @@ export default class AIPlayer {
             return false;
         }
 
-        if (this.ai.state === AIState.idle) {
+        if (!this.manual && this.ai.state === AIState.idle) {
             this.ai.inputs.mouse.x += this.tank.positionData.values.x;
             this.ai.inputs.mouse.y += this.tank.positionData.values.y;
             // Wander, and turn back before reaching the edge of the map
@@ -142,7 +151,11 @@ export default class AIPlayer {
 
             if (upgradableStats.length === 0) break;
 
-            const chosenStat = util.randomFrom(upgradableStats);
+            // Spend points where this kind of tank needs them: shooters on damage and reload, rammers on body and health
+            const melee = !this.tank.definition.barrels.some(b => b.bullet.type !== "none");
+            const wants = melee ? [Stat.BodyDamage, Stat.MaxHealth, Stat.MovementSpeed, Stat.HealthRegen, Stat.Reload] : [Stat.Reload, Stat.BulletDamage, Stat.BulletPenetration, Stat.MovementSpeed, Stat.MaxHealth, Stat.BulletSpeed, Stat.HealthRegen, Stat.BodyDamage];
+            const ranked = wants.filter(s => upgradableStats.includes(s));
+            const chosenStat = ranked.length ? ranked[Math.floor(Math.random() ** 2 * ranked.length)] : util.randomFrom(upgradableStats);
             camData.statLevels[chosenStat]++;
             camData.statsAvailable--;
             this.tank.calculateStatData();
@@ -151,7 +164,7 @@ export default class AIPlayer {
         if (currentLevel > this._lastCheckedLevel) {
             this._lastCheckedLevel = currentLevel;
 
-            if (this.options.randomTank && this.tank.definition.upgrades?.length) {
+            if (!this.noUpgrade && this.options.randomTank && this.tank.definition.upgrades?.length) {
                 const nextUpgradeDef = getTankById(this.tank.definition.upgrades[0]);
                 const requiredLevel = nextUpgradeDef?.levelRequirement ?? 15;
 
