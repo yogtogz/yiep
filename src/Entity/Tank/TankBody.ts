@@ -1,3 +1,4 @@
+import { nearby } from "../../Misc/Nearby";
 import { kick } from "../../Misc/Neural";
 import * as util from "../../util";
 
@@ -103,6 +104,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
 
     /** This method allows for changing the current tank. */
     public setTank(id: Tank | DevTank) {
+        if ((this as any).choosing && id !== (this as any).choosingTank) (this as any).choosing = null; // chose something else, e.g. the Developer tank
         // Delete old barrels and addons
         for (let i = 0; i < this.children.length; ++i) {
             this.children[i].isChild = false;
@@ -152,9 +154,8 @@ export default class TankBody extends LivingEntity implements BarrelBase {
             if (AddonConstructor) this.addons.push(new AddonConstructor(this));
         }
 
-        for (const barrel of tank.barrels) {
-            this.barrels.push(new Barrel(this, barrel));
-        }
+        if ((tank as any).modern) attachModern(this, (tank as any).modern, tank.barrels);
+        else for (const barrel of tank.barrels) this.barrels.push(new Barrel(this, barrel));
 
         const postAddon = tank.postAddon;
         if (postAddon) {
@@ -162,7 +163,6 @@ export default class TankBody extends LivingEntity implements BarrelBase {
             if (AddonConstructor) this.addons.push(new AddonConstructor(this));
         }
 
-        if ((tank as any).modern) attachModern(this, (tank as any).modern);
 
         // Yeah, yeah why not
         this.cameraEntity.cameraData.tankOverride = tank.name;
@@ -408,6 +408,26 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         if (spin) {
             this.positionData.flags |= PositionFlags.absoluteRotation;
             this.positionData.angle += spin;
+        }
+        const def: any = this.definition;
+        if (def.kickHammer) {
+            // The hammer is unseen until its owner holds right click for a second
+            const key = (this as any).hammerVisible + "," + this._currentTank;
+            if ((this as any).hammerKey !== key) {
+                (this as any).hammerKey = key;
+                const apply = (e: any, v: number) => { e.styleData.opacity = v; for (const c of e.children) apply(c, v); };
+                apply(this, (this as any).hammerVisible ? 1 : 0);
+            }
+        }
+        // Stuck inside a wall: suffocate (tanks that pass through walls are exempt)
+        if (tick % 5 === 0 && !(this.positionData.values.flags & PositionFlags.canMoveThroughWalls) && this.game.arena.walls.length) {
+            const { x, y } = this.positionData.values, r = this.physicsData.values.size;
+            nearby(this.game, x, y, r, r, (e: any) => {
+                if (!(e.physicsData.values.flags & PhysicsFlags.isSolidWall) || e.physicsData.values.sides !== 2) return;
+                if (Math.abs(x - e.positionData.values.x) < e.physicsData.values.size / 2 && Math.abs(y - e.positionData.values.y) < e.physicsData.values.width / 2) {
+                    this.receiveDamage(e, this.healthData.values.maxHealth / 12);
+                }
+            });
         }
     }
 }
