@@ -86,23 +86,27 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
     const part = (fields: any) => ({ sides: 1, size: 50, x: 0, y: 0, angle: 0, spin: 0, color: Color.Box, opacity: 1, order: 0, ...fields });
     const aura = (size: number, kind: string, amount: number, every: number) => part({ size, opacity: 0.2, color: Color.Border, aura: { kind, amount, every, hitsShots: true } });
     const spread = (count: number, make: any) => Array.from({ length: count }, (_, i) => ({ ...make, angle: (Math.PI * 2 * i) / count, delay: i / count }));
-    const blast = spread(20, barrel(70, 30, { speed: 1.2, damage: 2, lifeLength: 0.6 }, { burstOnly: true }));
+    const blast = spread(20, barrel(70, 30, { speed: 1.2, damage: 6, lifeLength: 0.6 }, { burstOnly: true }));
     const toys = [
         spawner("Neural Network Player", "neural", 4),
         special("Kick Hammer", {
             kickHammer: true, speed: 1.4, barrels: [barrel(150, 18, { type: "none" })],
             modern: { turrets: [], shapes: [part({ sides: 4, size: 55, x: 165, color: Color.EnemyTank, collidable: true, damage: 60, knockback: 1, order: 1 })] }
         }),
-        special("Black Hole", { bodyColor: Color.Border, modern: { turrets: [], shapes: [aura(450, "pull", 1.5, 0.04), aura(130, "damage", 6, 0.2)] } }),
+        special("Black Hole", { bodyColor: Color.Border, modern: { turrets: [], shapes: [aura(650, "pull", 5, 0.04), aura(170, "damage", 20, 0.2)] } }),
         special("Nuke", {
-            barrels: [barrel(105, 70, { sizeRatio: 1.4, health: 40, damage: 5, speed: 0.7, lifeLength: 1.2, custom: { base: "bullet", spin: 0.1, barrels: [], onDeath: blast, turrets: [], burst: { onExpire: true, onDestroyed: true, onSecondary: true } } }, { reload: 6, recoil: 5 })]
+            barrels: [barrel(105, 70, { sizeRatio: 1.4, health: 40, damage: 15, speed: 0.7, lifeLength: 1.2, custom: { base: "bullet", spin: 0.1, barrels: [], onDeath: blast, turrets: [], burst: { onExpire: true, onDestroyed: true, onSecondary: true } } }, { reload: 12, recoil: 5 })]
         }),
         special("Bullet Hell", { barrels: spread(24, barrel(85, 18, { damage: 0.6, speed: 0.8 }, { reload: 0.6 })) }),
+        spawner("Wall Delete", "walldelete", 0.3),
         special("Blink", { blink: true, speed: 1.6, barrels: [barrel(95, 42, { damage: 3, speed: 1.6 }, { reload: 0.5 })] })
     ];
     developer.upgrades.push(add("Experimental", { upgrades: toys }));
     // Hidden tank worn while picking a starter
     add("Choosing", { speed: 0, flags: { invisibility: true, zoomAbility: false, canClaimSquares: false, devOnly: true }, visibilityRateShooting: 0, visibilityRateMoving: 0, invisibilityRate: 1, fieldFactor: 1 });
+
+    // Every tank that has an upgrade list can teleport with right click
+    for (const t of dev) if (t.upgrades.length) t.blink = true;
 
     // Developer upgrades are never level locked
     for (const t of dev) {
