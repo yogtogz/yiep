@@ -4,7 +4,6 @@ import { Color } from "../Const/Enums";
 import { color, convertTank } from "../Const/ModernPack";
 import PackContent from "../Const/PackContent.json";
 import { attachModern } from "../Entity/Tank/Modern";
-import Barrel from "../Entity/Tank/Barrel";
 import AbstractShape from "../Entity/Shape/AbstractShape";
 import Square from "../Entity/Shape/Square";
 import Triangle from "../Entity/Shape/Triangle";
@@ -35,6 +34,12 @@ function register(name: string, make: (game: any) => any, isShape = false): Spaw
 }
 
 registry.spawners.set("neural", game => neural.start(game));
+registry.spawners.set("walldelete", (game, x, y) => {
+    for (const wall of game.arena.walls) {
+        if (wall.hash !== 0 && Math.abs(wall.positionData.values.x - x) < wall.physicsData.values.size / 2 + 120 && Math.abs(wall.positionData.values.y - y) < wall.physicsData.values.width / 2 + 120) wall.delete();
+    }
+    game.arena.walls = game.arena.walls.filter((wall: any) => wall.hash !== 0);
+});
 register("square", g => new Square(g), true);
 register("triangle", g => new Triangle(g), true);
 register("pentagon", g => new Pentagon(g), true);
@@ -80,7 +85,10 @@ for (const s of (PackContent as any).shapes) {
 }
 
 let PackBoss: any;
+// The pack also lists copies of the built-in bosses; the built-in ones are used
+const BUILT_IN = ["guardian", "summoner", "defender", "fallenbooster", "fallenoverlord", "fallenac", "fallenspike", "fallenmegatrapper"];
 for (const boss of (PackContent as any).bosses) {
+    if (BUILT_IN.includes(key(boss.name))) continue;
     const definition = convertTank(boss.tankDef, -1);
     const make = (game: any) => {
         PackBoss ??= class extends AbstractBoss {
@@ -89,14 +97,13 @@ for (const boss of (PackContent as any).bosses) {
                 super(game);
                 this.nameData.values.name = boss.name;
                 this.relationsData.values.team = game.arena;
-                this.styleData.values.color = boss.neutralTeam ? Color.Neutral : Color.Fallen;
+                this.styleData.values.color = definition.bodyColor ?? (boss.neutralTeam ? Color.Neutral : Color.Fallen);
                 this.reloadTime = 15 * Math.pow(0.914, boss.statLevels?.[1] ?? 7);
                 this.healthData.values.health = this.healthData.values.maxHealth = boss.maxHealth ?? 3000;
                 this.scoreReward = boss.xpBounty ?? 30000;
                 this.damagePerTick = boss.damageOnTouch ?? 10;
                 this.physicsData.values.sides = definition.sides;
-                for (const d of definition.barrels) this.barrels.push(new Barrel(this, d));
-                attachModern(this, definition.modern);
+                attachModern(this, definition.modern, definition.barrels);
                 this.scale(Math.pow(1.01, 74) * (boss.scale ?? 1));
             }
             public tick(tick: number) {
