@@ -91,6 +91,12 @@ app.get("/*", (res, req) => {
             case "/tanks":
                 res.writeStatus("200 OK").end(JSON.stringify([...TankDefinitions, ...DevTankDefinitions]));
                 return;
+            case "/rawtanks": { // pack-format tanks for the tank editor
+                let raw: any[] = [];
+                try { raw = JSON.parse(fs.readFileSync("src/Const/TankDefinitions.json", "utf8")).filter((t: any) => t && !t.stats); } catch {}
+                res.writeStatus("200 OK").end(JSON.stringify(raw));
+                return;
+            }
             case "/servers":
                 res.writeStatus("200 OK").end(JSON.stringify(GameServer.games.map(({ gamemode, name }) => ({ gamemode, name }))));
                 return;
@@ -134,9 +140,13 @@ app.get("/*", (res, req) => {
                 file = config.clientLocation + "/game.wasm";
                 contentType = "application/wasm";
                 break;
-            case "/upgrades.js":
+            case "/editor.js":
+                        file = config.clientLocation + "/editor.js";
+                        contentType = "application/javascript; charset=utf-8";
+                        break;
+                    case "/upgrades.js":
                         file = config.clientLocation + "/upgrades.js";
-                        contentType = "application/javascript";
+                        contentType = "application/javascript; charset=utf-8";
                         break;
                     case "/convert.html":
                 file = config.clientLocation + "/convert.html";
