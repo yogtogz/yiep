@@ -154,6 +154,7 @@ app.get("/*", (res, req) => {
         }
 
         res.writeHeader("Content-Type", contentType);
+        res.writeHeader("Cache-Control", "no-store");
 
         if (file && fs.existsSync(file)) {
             res.writeStatus("200 OK").end(fs.readFileSync(file));
