@@ -1,6 +1,7 @@
 // Upgrade menu, starter picker, Leave/Cheats/Admin buttons and hotkeys (B: god mode, I: entity ID).
 // Must load before game_load.js so it can read the upgrade packet first.
 (() => {
+    const VERSION = "v7"; // shown in the Cheats menu, so a stale cached copy is easy to spot
     const PACKET = 0x20, NativeSocket = window.WebSocket;
     let socket, starters = null, tanks = new Map(), colors = {}, state = "", current = { tank: 0, level: -1, cheat: 0 }, ignored = null;
     const load = () => Promise.all(["api/tanks", "api/colors"].map(u => fetch(u).then(r => r.json()))).then(([t, c]) => {
@@ -97,13 +98,13 @@
     let last = 0;
     requestAnimationFrame(function spin(now) {
         requestAnimationFrame(spin);
-        if (now - last < 33) return;
+        if (now - last < 50 || document.hidden) return; // 20 frames a second is plenty for a menu
         last = now;
         for (const p of previews) { if (p.canvas.isConnected) p.render(now / 2600); else previews.delete(p); }
     });
 
     function draw(def) {
-        const canvas = document.createElement("canvas"), parts = layers(def), size = 128 * Math.min(2, window.devicePixelRatio || 1);
+        const canvas = document.createElement("canvas"), parts = layers(def), size = 128 * Math.min(1.5, window.devicePixelRatio || 1);
         canvas.width = canvas.height = size;
         const shapes = def.modern?.shapes || [];
         let reach = 78;
@@ -197,7 +198,7 @@
 
     function openEditor() {
         if (window.openTankEditor) return window.openTankEditor();
-        document.head.append(el("script", { src: "editor.js", onload: () => window.openTankEditor() }));
+        document.head.append(el("script", { src: "editor.js?v=" + Date.now(), onload: () => window.openTankEditor() }));
     }
     window.tankEditorHooks = { send: bytes => socket?.readyState === NativeSocket.OPEN && socket.send(new Uint8Array(bytes)), hex, run, box, el, button };
 
@@ -209,8 +210,8 @@
         menu = box("menu");
         const quick = (text, command) => button(text, () => run(command));
         if (open === "cheats") {
-            menu.append(el("b", { textContent: "Cheats" }), el("br"), quick("God mode (B)", "game_godmode"), quick("Level 45", "game_set_level 45"),
-                quick("Level 75", "game_set_level 75"), quick("+33 stat points", "game_add_upgrade_points 33"), quick("+1M score", "game_set_score 1000000"),
+            menu.append(el("b", { textContent: "Cheats" }), el("small", { textContent: "  client " + VERSION }), el("br"), quick("God mode (B)", "game_godmode"), quick("Level 45", "game_set_level 45"),
+                quick("Level 75", "game_set_level 75"), quick("+33 stat points", "game_add_upgrade_points 33"), quick("+1M score", "game_add_score 1000000"),
                 quick("Developer tank", "game_set_tank Developer"), quick("Entity ID (I)", "game_get_id"));
             return;
         }
