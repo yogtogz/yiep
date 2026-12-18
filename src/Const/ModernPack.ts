@@ -58,6 +58,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = ta
             const a = parent.angle || 0, c = (parent.startDistance || 0) + (parent.distance ?? 95) / 2, o = parent.offset || 0;
             move(Math.cos(a) * c - Math.sin(a) * o, Math.sin(a) * c + Math.cos(a) * o);
         }
+        const own = [distance, offset]; // where the barrel sits on its part, before the part's own offset is added
         const part = b.mountPart != null ? parts[b.mountPart] : null;
         if (part) move(part.xOffset || 0, part.yOffset || 0);
 
@@ -78,7 +79,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = ta
         const def: any = {
             angle, offset, distance, size: b.distance ?? 95, width, delay: b.delay || 0, reload: b.reloadMultiplier ?? 1,
             recoil: type === "none" ? 0 : b.recoilMultiplier ?? 1, isTrapezoid: m !== 1, trapezoidDirection: m < 1 ? Math.PI : 0,
-            addon: null, order: b.order || 0, part: b.mountPart ?? undefined, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
+            addon: null, order: b.order || 0, part: b.mountPart ?? undefined, own, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
             bullet: {
                 type, custom,
                 sizeRatio: (b.bulletSizeMultiplier ?? 1) * h * 42 / width * (type === "trap" ? 0.8 : 1),
@@ -131,6 +132,7 @@ export function convertTank(t: any, id: number) {
                 return {
                     sides: s.sides < 3 ? 1 : s.sides, size: s.size ?? 50,
                     x: (s.xOffset || 0) + (mount?.xOffset || 0), y: (s.yOffset || 0) + (mount?.yOffset || 0),
+                    lx: s.xOffset || 0, ly: s.yOffset || 0, mountPart: s.mountPart ?? undefined,
                     angle: s.angle || 0, spin: s.spinSpeed || 0, fixed: !!s.fixedRotation,
                     color: color(s.color) === -1 ? undefined : color(s.color) ?? (s.color == null ? 0 : undefined),
                     opacity: color(s.color) === -1 ? 0 : s.aura ? Math.min(alpha(s.color), 0.25) : alpha(s.color),
