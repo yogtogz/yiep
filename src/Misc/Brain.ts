@@ -149,7 +149,8 @@ function steer(tank: any, mind: any, gx: number, gy: number) {
     const me = tank.positionData.values, nav = navOf(tank.game.arena, tank.game.tick);
     if (nav.clear(me.x, me.y, gx, gy)) { mind.path = null; return { x: gx - me.x, y: gy - me.y }; }
     const tick = tank.game.tick;
-    if (!mind.path || tick - mind.pathAt > 50 || Math.hypot(mind.pathGoal.x - gx, mind.pathGoal.y - gy) > 400) {
+    mind.stagger ??= Math.floor(Math.random() * 25);
+    if (!mind.path || tick - mind.pathAt > 50 + mind.stagger || Math.hypot(mind.pathGoal.x - gx, mind.pathGoal.y - gy) > 400) {
         mind.path = nav.path(me.x, me.y, gx, gy);
         mind.pathAt = tick;
         mind.pathGoal = { x: gx, y: gy };
