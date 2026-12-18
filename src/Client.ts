@@ -377,7 +377,9 @@ export default class Client {
                 return;
             }
             case 0x23 as ServerBound: { // tank editor save
-                if (this.accessLevel >= config.AccessLevel.FullAccess) saveTank(this, r.stringNT());
+                const text = r.stringNT();
+                if (this.accessLevel >= config.AccessLevel.FullAccess) saveTank(this, text);
+                else util.log(`Tank editor: ${this.camera?.cameraData?.player?.nameData?.values.name ?? "someone"} tried to save without full access`);
                 return;
             }
             case 0x24 as ServerBound: { // spectator zoom
