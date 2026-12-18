@@ -58,6 +58,7 @@ export const enum CommandID {
     gameAchievement = "game_achievement",
     adminSummon = "admin_summon",
     gameSpawn = "game_spawn",
+    gameAddScore = "game_add_score",
     gameGetId = "game_get_id",
     adminSetTankId = "admin_set_tank_id",
     adminSetTankAll = "admin_set_tank_all",
@@ -171,6 +172,7 @@ export const commandDefinitions = {
     game_get_id: { id: CommandID.gameGetId, usage: "", description: "Shows the ID of the tank or entity nearest your mouse", permissionLevel: AccessLevel.BetaAccess, isCheat: true },
     admin_set_tank_id: { id: CommandID.adminSetTankId, usage: "[id] [tank]", description: "Changes the tank of the entity with that ID", permissionLevel: AccessLevel.FullAccess, isCheat: true },
     admin_set_tank_all: { id: CommandID.adminSetTankAll, usage: "[tank]", description: "Changes every player's and bot's tank", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    game_add_score: { id: CommandID.gameAddScore, usage: "[score]", description: "Adds to your score", permissionLevel: AccessLevel.BetaAccess, isCheat: true },
     game_spawn: {
         id: CommandID.gameSpawn,
         usage: "[name] [?count]",
@@ -365,6 +367,11 @@ export const commandCallbacks = {
             const e: any = game.entities.inner[id];
             if (e?.hash && TankBody.isTank(e) && e.cameraEntity && e.constructor === TankBody) e.setTank(tank);
         }
+    },
+    game_add_score: (client: Client, scoreArg: string) => {
+        const camera = client.camera, add = parseInt(scoreArg), player = camera?.cameraData?.player;
+        if (!camera || !isFinite(add) || !Entity.exists(player) || !TankBody.isTank(player)) return;
+        camera.setScore(Math.min(Number.MAX_SAFE_INTEGER, camera.cameraData.values.score + add));
     },
     game_spawn: (client: Client, nameArg: string = "", countArg: string = "1") => {
         const spawn = registry.spawners.get(nameArg.toLowerCase().replace(/[^a-z0-9]/g, ""));
