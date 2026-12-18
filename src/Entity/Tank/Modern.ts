@@ -7,6 +7,7 @@ import Bullet from "./Projectile/Bullet";
 import Drone from "./Projectile/Drone";
 import Trap from "./Projectile/Trap";
 import { Inputs } from "../AI";
+import { nearby } from "../../Misc/Nearby";
 import { HealthGroup } from "../../Native/FieldGroups";
 import { HealthFlags, InputFlags, PhysicsFlags, PositionFlags, StyleFlags } from "../../Const/Enums";
 
@@ -39,9 +40,18 @@ function turret(owner: any, t: any) {
     return made;
 }
 
+let Mounted: any;
+/** A part that spins or stays fixed in the world, and carries the barrels and parts mounted on it. */
+const mountedClass = () => Mounted ??= class extends GuardObject {
+    public tick(tick: number) {
+        super.tick(tick);
+        for (const child of this.children) child.tick(tick);
+    }
+};
+
 /** A shape drawn as a child of its tank, so it never lags behind. */
-function shape(owner: any, s: any) {
-    const g: any = new GuardObject(owner.game, owner, s.sides, (s.size / 50) * (s.sides === 1 ? Math.SQRT2 : 1), s.angle, s.spin);
+function shape(owner: any, s: any, carrier = false) {
+    const g: any = new (carrier ? mountedClass() : GuardObject)(owner.game, owner, s.sides, (s.size / 50) * (s.sides === 1 ? Math.SQRT2 : 1), s.angle, s.spin);
     if (!s.spin && !s.fixed) g.positionData.values.flags &= ~PositionFlags.absoluteRotation;
     g.positionData.values.x = s.x * owner.scaleFactor;
     g.positionData.values.y = s.y * owner.scaleFactor;
@@ -49,6 +59,7 @@ function shape(owner: any, s: any) {
     g.styleData.values.opacity = s.opacity ?? 1;
     g.isPhysical = false; // decoration only, the hitbox handles collisions
     g.physicsData.values.pushFactor = g.physicsData.values.absorbtionFactor = 0;
+    if (carrier) g.scaleFactor = owner.scaleFactor; // barrels on it are sized like the tank's own
     if (s.star) g.styleData.values.flags |= StyleFlags.isStar;
     if (s.above) g.styleData.values.flags |= StyleFlags.showsAboveParent;
     if (s.collidable && s.health && s.showHealth) {
@@ -61,19 +72,47 @@ function shape(owner: any, s: any) {
 /** Creates barrels, body shapes and turrets in the pack's layer order (bottom first), so every client draws them the same way. */
 export function attachModern(owner: any, data: any, barrelDefs?: any[]) {
     type Item = { key: number; make: () => any };
-    const items: Item[] = [];
+    const items: Item[] = [], shapes: any[] = data.shapes;
     const lift = (above: boolean, order: number) => (above ? 1e6 : 0) + order;
-    for (const d of barrelDefs || []) items.push({ key: lift(d.above, d.order), make: () => {
-        const b = new Barrel(owner, d);
-        owner.barrels.push(b);
-        if (d.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
-        return b;
-    } });
-    data.shapes.forEach((s: any, index: number) => items.push({ key: s.aura ? -1e6 : lift(s.above, s.order), make: () => {
-        const visual = shape(owner, s);
-        if (s.collidable || s.aura) newHitbox(owner, s, visual, index);
-        return visual;
-    } }));
+    const carries = (i: number) => i != null && !!shapes[i] && !!(shapes[i].spin || shapes[i].fixed);
+    const carried = new Map<number, { barrels: any[]; shapes: [any, number][] }>();
+    const slot = (i: number) => carried.get(i) ?? (carried.set(i, { barrels: [], shapes: [] }), carried.get(i)!);
+    for (const d of barrelDefs || []) {
+        if (carries(d.part)) { slot(d.part).barrels.push(d); continue; }
+        items.push({ key: lift(d.above, d.order), make: () => {
+            const b = new Barrel(owner, d);
+            owner.barrels.push(b);
+            if (d.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
+            return b;
+        } });
+    }
+    shapes.forEach((s: any, index: number) => { if (carries(s.mountPart)) slot(s.mountPart).shapes.push([s, index]); });
+    shapes.forEach((s: any, index: number) => {
+        if (carries(s.mountPart)) return; // made inside the part it is mounted on
+        items.push({ key: s.aura ? -1e6 : lift(s.above, s.order), make: () => {
+            const mine = carried.get(index), visual = shape(owner, s, !!mine);
+            if (s.collidable || s.aura) newHitbox(owner, s, visual, index);
+            if (mine) {
+                // Inside the part, things above its own layer show over it, the rest under it
+                const kids: [number, () => any][] = [];
+                for (const d of mine.barrels) kids.push([d.order, () => {
+                    const b = new Barrel(visual, { ...d, distance: d.own[0], offset: d.own[1] });
+                    owner.barrels.push(b);
+                    if (d.order > s.order || d.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
+                    return b;
+                }]);
+                for (const [ms, mi] of mine.shapes) kids.push([ms.order, () => {
+                    const v = shape(visual, { ...ms, x: ms.lx, y: ms.ly }, !!carried.get(mi));
+                    if (ms.collidable || ms.aura) newHitbox(owner, ms, v, mi);
+                    if (ms.order > s.order) v.styleData.values.flags |= StyleFlags.showsAboveParent;
+                    return v;
+                }]);
+                kids.sort((a, b) => a[0] - b[0]);
+                for (const [, make] of kids) make().styleData.zIndex = owner.game.entities.zIndex++;
+            }
+            return visual;
+        } });
+    });
     for (const t of data.turrets) items.push({ key: lift(t.above, t.order), make: () => turret(owner, t) });
     items.sort((a, b) => a.key - b.key);
     for (const item of items) item.make().styleData.zIndex = owner.game.entities.zIndex++;
@@ -157,23 +196,22 @@ function newHitbox(holder: any, options: any, visual: any, index: number) {
             const self = this as any, aura = self.o.aura, list = this.game.entities;
             const shooting = self.holder.inputs?.attemptingShot();
             if ((aura.when === "shooting" && !shooting) || (aura.when === "idle" && shooting)) return;
-            const team = this.relationsData.values.team, p = this.positionData.values;
-            for (let id = 0; id <= list.lastId; ++id) {
-                const e: any = list.inner[id];
-                if (!e || e.hash === 0 || e === this || !ObjectEntity.isObject(e) || !LivingEntity.isLive(e)) continue;
+            const team = this.relationsData.values.team, p = this.positionData.values, reach = this.physicsData.values.size * 1.5 + 400;
+            nearby(this.game, p.x, p.y, reach, reach, (e: any) => {
+                if (e.hash === 0 || e === this || !ObjectEntity.isObject(e) || !LivingEntity.isLive(e)) return;
                 const target = e as any;
-                if (!target.isPhysical || (target.relationsData.values.team === team) !== (aura.kind === "heal")) continue;
+                if (!target.isPhysical || (target.relationsData.values.team === team) !== (aura.kind === "heal")) return;
                 const owner = target.relationsData.values.owner;
                 const isShot = owner !== null && ObjectEntity.isObject(owner);
-                if (isShot && (aura.kind === "heal" || !aura.hitsShots)) continue;
+                if (isShot && (aura.kind === "heal" || !aura.hitsShots)) return;
                 const at = target.getWorldPosition();
                 const dx = at.x - p.x, dy = at.y - p.y;
-                if (Math.hypot(dx, dy) > this.physicsData.values.size + target.physicsData.values.size) continue;
+                if (Math.hypot(dx, dy) > this.physicsData.values.size + target.physicsData.values.size) return;
                 if (aura.kind === "heal") target.healthData.health = Math.min(target.healthData.values.maxHealth, target.healthData.values.health + aura.amount);
                 else if (aura.kind === "push") target.addAcceleration(Math.atan2(dy, dx), aura.amount);
                 else if (aura.kind === "pull") target.addAcceleration(Math.atan2(-dy, -dx), aura.amount);
                 else target.receiveDamage(this, aura.amount);
-            }
+            });
         }
     };
     new Hitbox(holder, options, visual, index);
