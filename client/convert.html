@@ -13,44 +13,65 @@ button,input{font:inherit;margin:2px;accent-color:#00b2e1}.bar label{display:inl
 <div class="cols"><div id="list"></div><div class="out"><p id="info">Load both files.</p><button id="copy">Copy</button><button id="dl">Download TankDefinitions.json</button><textarea id="out" readonly></textarea></div></div>
 <script>
 const $=s=>document.querySelector(s),picked=new Set();
-let tanks=[],current=null,have=new Map(),text="";
-const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
-// "new", "updated" (your copy differs from the pack) or "same". Stock tanks are never replaced.
-function status(t){
-  const i=have.get(norm(t.name));
-  return i===undefined?"new":current[i].stats||stable(current[i])===stable(t)?"same":"updated";
-}
+let tanks=[],current=null,text="";
 const norm=s=>String(s).trim().toLowerCase();
-function update(){
-  if(!current){$("#info").textContent="Load both files.";return;}
-  const all=current.slice();let added=0,updated=0;
-  for(const t of tanks.filter(t=>picked.has(t.id))){
-    const s=status(t);
-    if(s==="new"){all.push(t);added++;}
-    else if(s==="updated"){all[have.get(norm(t.name))]=t;updated++;}
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+// Where a pack tank lives in your file: matched by its id first (so renamed tanks update), then by name.
+function find(t){
+  let i=t.id===undefined?-1:current.findIndex(c=>c&&!c.stats&&c.id===t.id);
+  return i>=0?i:current.findIndex(c=>c&&norm(c.name)===norm(t.name));
+}
+// new / updated (differs from your copy) / same / stock (a built-in tank, never replaced)
+function status(t){
+  const i=find(t);
+  if(i<0)return"new";
+  const c=current[i];
+  return c.stats?"stock":stable(c)===stable(t)?"same":"updated";
+}
+function merge(){
+  const all=current.slice(),notes=[];let added=0,updated=0;
+  let nextId=Math.max(100000,...all.filter(c=>c&&!c.stats).map(c=>c.id||0))+1;
+  for(const t0 of tanks.filter(t=>picked.has(t))){
+    const t=JSON.parse(JSON.stringify(t0)),s=status(t);
+    if(s==="new"){if(t.id===undefined)t.id=nextId++;all.push(t);added++;}
+    else if(s==="updated"){const i=find(t);if(norm(all[i].name)!==norm(t.name))notes.push(`"${all[i].name.trim()}" is replaced by "${t.name.trim()}" (same id)`);all[i]=t;updated++;}
   }
-  text=JSON.stringify(all,null,4);
-  $("#out").value=text;
-  $("#info").textContent=`${added} added, ${updated} updated. Replace the whole of src/Const/TankDefinitions.json with this.`;
+  const mine=all.filter(c=>c&&!c.stats),problems=[];
+  const dupe=(key,label)=>{const seen=new Map();for(const c of mine){const k=key(c);if(seen.has(k))problems.push(`${label} ${k} is used twice (${seen.get(k)} and ${c.name.trim()})`);else seen.set(k,c.name.trim());}};
+  dupe(c=>c.id,"Id");dupe(c=>norm(c.name),"Name");
+  return{all,added,updated,notes,problems};
+}
+function update(){
+  if(!current||!tanks.length){$("#info").textContent="Load both files.";text="";$("#out").value="";return;}
+  const{all,added,updated,notes,problems}=merge();
+  text=problems.length?"":JSON.stringify(all,null,4);
+  $("#out").value=text||"Fix these first:\n"+problems.join("\n");
+  $("#copy").disabled=$("#dl").disabled=!text;
+  $("#info").textContent=problems.length?`Cannot build the file: ${problems[0]}`:`${added} added, ${updated} updated${notes.length?" ("+notes.join("; ")+")":""}. Replace the whole of src/Const/TankDefinitions.json with this.`;
 }
 function list(){
   const q=norm($("#q").value);$("#list").textContent="";
   for(const t of tanks.filter(t=>norm(t.name).includes(q))){
-    const l=document.createElement("label"),c=document.createElement("input"),s=status(t),exists=s==="same";
-    c.type="checkbox";c.checked=picked.has(t.id)&&!exists;c.disabled=exists;
-    c.onchange=()=>{c.checked?picked.add(t.id):picked.delete(t.id);update();};
+    const l=document.createElement("label"),c=document.createElement("input"),s=current?status(t):"new";
+    c.type="checkbox";c.checked=picked.has(t);c.disabled=s==="same"||s==="stock";
+    c.onchange=()=>{c.checked?picked.add(t):picked.delete(t);update();};
     l.append(c," "+t.name.trim());
-    if(s!=="new"){const tag=document.createElement("small");tag.textContent=exists?" (up to date)":" (updated)";l.append(tag);}
+    const tag={same:" (up to date)",stock:" (built-in tank, skipped)",updated:" (changed)"}[s];
+    if(tag){const small=document.createElement("small");small.textContent=tag;l.append(small);}
     $("#list").append(l);
   }
   update();
 }
-const selectNew=()=>{picked.clear();tanks.filter(t=>status(t)!=="same").forEach(t=>picked.add(t.id));list();};
+const selectNew=()=>{picked.clear();if(current)tanks.filter(t=>["new","updated"].includes(status(t))).forEach(t=>picked.add(t));list();};
 const read=(input,fn)=>input.onchange=async()=>{try{fn(JSON.parse(await input.files[0].text()));selectNew();}catch(e){$("#info").textContent="Could not read that file: "+e.message;}};
-read($("#pack"),d=>{if(!Array.isArray(d.tanks))throw Error("it is not a pack");tanks=d.tanks;});
-read($("#defs"),d=>{if(!Array.isArray(d))throw Error("it is not a tank list");current=d;have=new Map();d.forEach((t,i)=>{if(t&&!have.has(norm(t.name)))have.set(norm(t.name),i);});});
+read($("#pack"),d=>{
+  if(!d||!Array.isArray(d.tanks))throw Error("it is not a pack");
+  tanks=d.tanks.filter(t=>t&&typeof t==="object"&&typeof t.name==="string"&&t.name.trim());
+  if(!tanks.length)throw Error("the pack has no tanks");
+});
+read($("#defs"),d=>{if(!Array.isArray(d))throw Error("it is not a tank list");current=d;});
 $("#q").oninput=list;$("#all").onclick=selectNew;
 $("#none").onclick=()=>{picked.clear();list();};
-$("#copy").onclick=()=>navigator.clipboard?.writeText(text);
+$("#copy").onclick=()=>text&&navigator.clipboard?.writeText(text);
 $("#dl").onclick=()=>{if(!text)return;const a=document.createElement("a");a.download="TankDefinitions.json";a.href=URL.createObjectURL(new Blob([text]));a.click();};
 </script>
