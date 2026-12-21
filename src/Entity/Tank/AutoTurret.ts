@@ -73,6 +73,7 @@ export default class AutoTurret extends ObjectEntity {
         this.cameraEntity = owner.cameraEntity;
 
         this.ai = new AI(this);
+        this.ai.weighted = true;
         this.ai.doAimPrediction = true;
         this.inputs = this.ai.inputs;
         
@@ -148,3 +149,4 @@ export default class AutoTurret extends ObjectEntity {
         }
     }
 }
+
