@@ -1,5 +1,7 @@
+import { rankFor, SANDBOX_LIKE } from "./Misc/Passwords";
 import { beginChoice, pickStarter } from "./Misc/Starters";
-import { saveTank } from "./Misc/TankSaver";
+import { saveTank, check as checkTank } from "./Misc/TankSaver";
+import { convertTank } from "./Const/ModernPack";
 import * as config from "./config";
 import * as util from "./util";
 import { createHash } from "crypto";
@@ -75,7 +77,17 @@ export default class Client {
     /** The last tick that the client received a ping. */
     private lastPingTick: number;
     /** The client's access level. */
+    /** What the effective rank is on this map (everyone is raised on sandbox maps) */
     public accessLevel: config.AccessLevel = config.AccessLevel.NoAccess;
+    /** The rank this player's password really earned. Saving tanks and kicking need this one. */
+    public realAccess: config.AccessLevel = config.AccessLevel.NoAccess;
+    private passwordFails = 0;
+    private passwordLockedUntil = 0;
+
+    /** On sandbox-like maps everybody gets the admin tools. */
+    private raised(rank: config.AccessLevel): config.AccessLevel {
+        return SANDBOX_LIKE.includes(this.game.gamemode) ? Math.max(rank, config.AccessLevel.FullAccess) : rank;
+    }
 
     /** Cache of all incoming packets of the current tick. */
     private incomingCache: Uint8Array[][] = [];
@@ -202,12 +214,10 @@ export default class Client {
             }
 
             // Hardcoded dev password
-            if (config.devPasswordHash && createHash("sha256").update(pw).digest("hex") === config.devPasswordHash) {
-                this.accessLevel = config.AccessLevel.FullAccess;
-                util.saveToLog("Developer Connected", "A client connected to the server (`" + this.game.gamemode + "`) with `full` access.", 0x5A65EA);
-            } else {
-                this.accessLevel = config.defaultAccessLevel;
-            }
+            const rank = rankFor(pw);
+            this.realAccess = rank ?? config.defaultAccessLevel;
+            if (rank === config.AccessLevel.FullAccess) util.saveToLog("Developer Connected", "A client connected to the server (`" + this.game.gamemode + "`) with `full` access.", 0x5A65EA);
+            this.accessLevel = this.raised(this.realAccess);
 
             if (this.accessLevel === config.AccessLevel.NoAccess) {
                 util.saveToVLog("Possibly unknown, client terminated due to lack of authentication:: " + this.toString());
@@ -378,8 +388,44 @@ export default class Client {
             }
             case 0x23 as ServerBound: { // tank editor save
                 const text = r.stringNT();
-                if (this.accessLevel >= config.AccessLevel.FullAccess) saveTank(this, text);
+                if (this.realAccess >= config.AccessLevel.FullAccess) saveTank(this, text);
                 else util.log(`Tank editor: ${this.camera?.cameraData?.player?.nameData?.values.name ?? "someone"} tried to save without full access`);
+                return;
+            }
+            case 0x25 as ServerBound: { // the tank editor asks how a pack tank is turned into a game tank, for its preview
+                const text = r.stringNT();
+                if (this.realAccess < config.AccessLevel.FullAccess || text.length > 500000) return;
+                try {
+                    const tank = JSON.parse(text);
+                    if (!tank || typeof tank !== "object" || checkTank(tank)) return;
+                    this.write().u8(0x26).stringNT(JSON.stringify(convertTank(tank, tank.id ?? -1))).send();
+                } catch {}
+                return;
+            }
+            case 0x27 as ServerBound: { // password typed into the Ctrl+Windows+` box
+                const attempt = r.stringNT();
+                if (Date.now() < this.passwordLockedUntil) return this.notify("Too many wrong passwords. Wait a minute.");
+                const rank = rankFor(attempt);
+                if (rank === null) {
+                    util.log(`Wrong password from ${this.camera?.cameraData?.player?.nameData?.values.name ?? "someone"}`);
+                    if (++this.passwordFails >= 5) { this.passwordLockedUntil = Date.now() + 60000; this.passwordFails = 0; }
+                    return this.notify("Wrong password");
+                }
+                this.passwordFails = 0;
+                this.realAccess = rank;
+                this.accessLevel = this.raised(rank);
+                this.upgradeInfo = ""; // sends the menu buttons again
+                util.log(`A client unlocked rank ${rank}`);
+                return this.notify(rank === config.AccessLevel.FullAccess ? "Full access" : rank === config.AccessLevel.BetaAccess ? "Beta access" : "Reserved access");
+            }
+            case 0x28 as ServerBound: { // "M + number": put every point you can into one stat
+                const stat = r.vi();
+                const data = camera.cameraData, player = data.values.player;
+                if (!TankBody.isTank(player) || stat < 0 || stat >= StatCount) return;
+                while (data.statsAvailable > 0 && data.values.statLevels.values[stat] < data.values.statLimits.values[stat]) {
+                    camera.addStat(stat, 1);
+                    data.statsAvailable -= 1;
+                }
                 return;
             }
             case 0x24 as ServerBound: { // spectator zoom
@@ -544,7 +590,7 @@ export default class Client {
         if(!ws) return;
 
         util.saveToLog("IP Banned", "Banned " + ws.getUserData().ipAddress + this.toString(true), 0xEE326A);
-        if (this.accessLevel >= config.unbannableLevelMinimum) {
+        if (this.realAccess >= config.unbannableLevelMinimum) {
             util.saveToLog("IP Ban Cancelled", "Cancelled ban on " + ws.getUserData().ipAddress + this.toString(true), 0x6A32EE);
             return;
         }
@@ -594,7 +640,7 @@ export default class Client {
         const alive = body instanceof TankBody && body.hash !== 0;
         const tankNow = alive ? (body as TankBody).currentTank : 0, levelNow = alive ? this.camera!.cameraData.values.level : -1;
         if (alive && (body as any).choosing && tick >= (body as any).chooseUntil) pickStarter(body, (body as any).choosing[0]);
-        const cheat = this.accessLevel >= config.AccessLevel.FullAccess ? 2 : this.accessLevel >= config.AccessLevel.BetaAccess || this.game.arena.arenaData.values.flags & ArenaFlags.canUseCheats ? 1 : 0;
+        const cheat = this.realAccess >= config.AccessLevel.FullAccess ? 2 : this.accessLevel >= config.AccessLevel.BetaAccess || this.game.arena.arenaData.values.flags & ArenaFlags.canUseCheats ? 1 : 0;
         if (alive && (body as any).definition?.name === "Spectator") this.camera!.setFieldFactor(0.3 * this.zoom); // wheel zoom for spectators
         if (this.upgradeInfo !== tankNow + "," + levelNow) {
             this.upgradeInfo = tankNow + "," + levelNow;
