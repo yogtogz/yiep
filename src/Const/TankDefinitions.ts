@@ -131,6 +131,8 @@ export interface TankDefinition {
     visibilityRateMoving: number;
     /** How much does the opacity decrease per tick. */
     invisibilityRate: number;
+    /** How much one hit shows an invisible tank again (1 / hits to reveal) */
+    visibilityRateDamaged?: number;
     /** Used to determine the FOV of a tank. */
     fieldFactor: number;
     /** The speed of the tank. */

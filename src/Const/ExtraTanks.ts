@@ -1,5 +1,5 @@
 import { Color } from "./Enums";
-import { convertTank } from "./ModernPack";
+import { color, convertTank } from "./ModernPack";
 import PackContent from "./PackContent.json";
 
 const SHRINK = Math.pow(1.01, -74); // tank sizes grow with level; boss tanks are sized for level 75
@@ -10,7 +10,7 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
     const add = (name: string, fields: any = {}): number => {
         const id = -(dev.length + 1);
         dev.push({
-            name, upgradeMessage: "", upgrades: [],
+            name, blink: true, upgradeMessage: "", upgrades: [],
             flags: { invisibility: false, zoomAbility: false, canClaimSquares: false, devOnly: true },
             visibilityRateShooting: 0.23, visibilityRateMoving: 0.08, invisibilityRate: 0.03,
             fieldFactor: 0.75, absorbtionFactor: 1, speed: 1.2, maxHealth: 50,
@@ -75,12 +75,14 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
 
     const builder = dev.find(t => t.name === "Builder");
     const permBuilder = add("PermBuilder", {
-        ...builder, name: "PermBuilder",
+        ...builder, name: "PermBuilder", blink: true,
         barrels: builder.barrels.map((b: any) => ({ ...b, bullet: { ...b.bullet, type: "permwall" } }))
     });
+    const wallDelete = spawner("Wall Delete", "walldelete", 0.3);
     const shapeSpawner = add("Shape Spawner", { upgrades: shapes });
     const bossSpawner = add("Boss Spawner", { upgrades: bossSpawners });
-    developer.upgrades.push(add("Spawners", { upgrades: [shapeSpawner, bossSpawner] }), permBuilder, add("Bosses", { upgrades: bosses }));
+    const spawnersCategory = add("Spawners", { upgrades: [shapeSpawner, bossSpawner] });
+    const bossesCategory = add("Bosses", { upgrades: bosses });
     // Experimental: toys for developers
     const special = (name: string, fields: any) => add(name, { modern: { shapes: [], turrets: [] }, maxHealth: 500, ...fields });
     const part = (fields: any) => ({ sides: 1, size: 50, x: 0, y: 0, angle: 0, spin: 0, color: Color.Box, opacity: 1, order: 0, ...fields });
@@ -90,7 +92,7 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
     const toys = [
         spawner("Neural Network Player", "neural", 4),
         special("Kick Hammer", {
-            kickHammer: true, speed: 1.4, barrels: [barrel(150, 18, { type: "none" })],
+            kickHammer: true, blink: false, speed: 1.4, barrels: [barrel(150, 18, { type: "none" })],
             modern: { turrets: [], shapes: [part({ sides: 4, size: 55, x: 165, color: Color.EnemyTank, collidable: true, damage: 60, knockback: 1, order: 1 })] }
         }),
         special("Black Hole", { bodyColor: Color.Border, modern: { turrets: [], shapes: [aura(650, "pull", 5, 0.04), aura(170, "damage", 20, 0.2)] } }),
@@ -98,15 +100,33 @@ export function addExtraTanks(dev: any[], tanks: any[]) {
             barrels: [barrel(105, 70, { sizeRatio: 1.4, health: 40, damage: 15, speed: 0.7, lifeLength: 1.2, custom: { base: "bullet", spin: 0.1, barrels: [], onDeath: blast, turrets: [], burst: { onExpire: true, onDestroyed: true, onSecondary: true } } }, { reload: 12, recoil: 5 })]
         }),
         special("Bullet Hell", { barrels: spread(24, barrel(85, 18, { damage: 0.6, speed: 0.8 }, { reload: 0.6 })) }),
-        spawner("Wall Delete", "walldelete", 0.3),
         special("Blink", { blink: true, speed: 1.6, barrels: [barrel(95, 42, { damage: 3, speed: 1.6 }, { reload: 0.5 })] })
     ];
-    developer.upgrades.push(add("Experimental", { upgrades: toys }));
+    const experimental = add("Experimental", { upgrades: toys });
+
+    const wallsCategory = add("Walls", { upgrades: [builder.id, permBuilder, wallDelete] });
+
+    // Tanks that look and sit like shapes, for the ID tank changer ("admin_set_tank_id 12 square")
+    const SQ = Math.SQRT1_2;
+    const disguise = (name: string, sides: number, size: number, bodyColor: number, maxHealth: number) =>
+        add(name + " Shape", { sides, baseSizeOverride: size, bodyColor, maxHealth, speed: 0.15, barrels: [], absorbtionFactor: 0.3, fieldFactor: 1 });
+    const disguises = [
+        disguise("Square", 4, 55 * SQ, Color.EnemySquare, 10), disguise("Triangle", 3, 55 * SQ, Color.EnemyTriangle, 30),
+        disguise("Pentagon", 5, 75 * SQ, Color.EnemyPentagon, 100), disguise("Alpha Pentagon", 5, 150 * SQ, Color.EnemyPentagon, 3000),
+        disguise("Hexagon", 6, 100 * SQ, Color.EnemyHexagon, 300), disguise("Crasher", 3, 35 * SQ, Color.EnemyCrasher, 10)
+    ];
+    for (const s of (PackContent as any).shapes) if (!/^(square|triangle|pentagon|alphapentagon|hexagon|crasher)$/.test(key(s.name))) disguises.push(disguise(s.name, s.sides < 3 ? 1 : s.sides, s.size * SQ, color(s.color) ?? Color.EnemyCrasher, s.maxHealth));
+    const shapeTanks = add("Shape Tanks", { upgrades: disguises });
+
+    // Every tank leads back to its own category or the Developer tank, and every category can teleport
+    const back = (category: number, leaves: number[]) => { for (const id of leaves) dev[~id].upgrades = [category, developer.id]; };
+    back(shapeSpawner, shapes); back(bossSpawner, bossSpawners); back(spawnersCategory, [shapeSpawner, bossSpawner]); back(bossesCategory, bosses);
+    back(experimental, toys); back(wallsCategory, [builder.id, permBuilder, wallDelete]); back(shapeTanks, disguises);
+    for (const category of [spawnersCategory, bossesCategory, experimental, wallsCategory, shapeTanks]) back(developer.id, [category]);
+    developer.upgrades = developer.upgrades.filter((id: number) => id !== builder.id);
+    developer.upgrades.push(spawnersCategory, wallsCategory, bossesCategory, experimental, shapeTanks);
     // Hidden tank worn while picking a starter
     add("Choosing", { speed: 0, flags: { invisibility: true, zoomAbility: false, canClaimSquares: false, devOnly: true }, visibilityRateShooting: 0, visibilityRateMoving: 0, invisibilityRate: 1, fieldFactor: 1 });
-
-    // Every tank that has an upgrade list can teleport with right click
-    for (const t of dev) if (t.upgrades.length) t.blink = true;
 
     // Developer upgrades are never level locked
     for (const t of dev) {

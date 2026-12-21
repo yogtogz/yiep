@@ -59,6 +59,12 @@ export const enum CommandID {
     adminSummon = "admin_summon",
     gameSpawn = "game_spawn",
     gameAddScore = "game_add_score",
+    adminSetScoreId = "admin_set_score_id",
+    adminSetTeam = "admin_set_team",
+    arenaSize = "arena_size",
+    arenaShapes = "arena_shapes",
+    arenaBosses = "arena_bosses",
+    arenaBots = "arena_bots",
     gameGetId = "game_get_id",
     adminSetTankId = "admin_set_tank_id",
     adminSetTankAll = "admin_set_tank_all",
@@ -172,6 +178,12 @@ export const commandDefinitions = {
     game_get_id: { id: CommandID.gameGetId, usage: "", description: "Shows the ID of the tank or entity nearest your mouse", permissionLevel: AccessLevel.BetaAccess, isCheat: true },
     admin_set_tank_id: { id: CommandID.adminSetTankId, usage: "[id] [tank]", description: "Changes the tank of the entity with that ID", permissionLevel: AccessLevel.FullAccess, isCheat: true },
     admin_set_tank_all: { id: CommandID.adminSetTankAll, usage: "[tank]", description: "Changes every player's and bot's tank", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    admin_set_score_id: { id: CommandID.adminSetScoreId, usage: "[id] [score]", description: "Sets the score (xp) of the entity with that ID", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    admin_set_team: { id: CommandID.adminSetTeam, usage: "[team] [?id]", description: "Moves you (or the tank with that ID) to a team: blue, red, green, purple or neutral", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    arena_size: { id: CommandID.arenaSize, usage: "[size|auto]", description: "Sets the map size", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    arena_shapes: { id: CommandID.arenaShapes, usage: "[count|auto]", description: "Sets how many shapes the map keeps", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    arena_bosses: { id: CommandID.arenaBosses, usage: "[on|off|minutes|auto]", description: "Turns boss spawning on or off, or sets the minutes between bosses", permissionLevel: AccessLevel.FullAccess, isCheat: true },
+    arena_bots: { id: CommandID.arenaBots, usage: "[count|auto]", description: "Sets how many bots the map keeps", permissionLevel: AccessLevel.FullAccess, isCheat: true },
     game_add_score: { id: CommandID.gameAddScore, usage: "[score]", description: "Adds to your score", permissionLevel: AccessLevel.BetaAccess, isCheat: true },
     game_spawn: {
         id: CommandID.gameSpawn,
@@ -349,7 +361,8 @@ export const commandCallbacks = {
         for (let id = 0; id <= game.entities.lastId; ++id) {
             const e: any = game.entities.inner[id];
             if (!e || e.hash === 0 || !ObjectEntity.isObject(e) || !LivingEntity.isLive(e) || !(e as any).isPhysical) continue;
-            const d = Math.hypot((e as any).positionData.values.x - x, (e as any).positionData.values.y - y);
+            if ((e as any).physicsData.values.flags & (PhysicsFlags.isBase | PhysicsFlags.isSolidWall)) continue; // team bases and walls are not what you point at
+            const d = Math.max(0, Math.hypot((e as any).positionData.values.x - x, (e as any).positionData.values.y - y) - (e as any).physicsData.values.size);
             if (d < distance) { distance = d; best = e; }
         }
         return best ? `ID ${best.id}: ${best.nameData?.values.name || best.constructor.name}` : "Nothing found";
@@ -367,6 +380,58 @@ export const commandCallbacks = {
             const e: any = game.entities.inner[id];
             if (e?.hash && TankBody.isTank(e) && e.cameraEntity && e.constructor === TankBody) e.setTank(tank);
         }
+    },
+    admin_set_score_id: (client: Client, idArg: string = "", scoreArg: string = "") => {
+        const target: any = client.camera?.game.entities.inner[parseInt(idArg)], score = parseInt(scoreArg);
+        if (!target?.hash || !TankBody.isTank(target) || !isFinite(score) || score < 0) return "Usage: admin_set_score_id [id of a tank] [score]";
+        const camera = target.cameraEntity;
+        if (camera.setScore) camera.setScore(score); else camera.cameraData.score = score;
+    },
+    admin_set_team: (client: Client, teamArg: string = "", idArg?: string) => {
+        const game = client.camera?.game;
+        if (!game) return;
+        const target: any = idArg ? game.entities.inner[parseInt(idArg)] : client.camera?.cameraData.player;
+        if (!target?.hash || !TankBody.isTank(target)) return "No tank with that ID";
+        const want = teamArg.trim().toLowerCase(), teams: any[] = [];
+        for (let id = 0; id <= game.entities.lastId; ++id) { const e: any = game.entities.inner[id]; if (e?.hash && TeamEntity.isTeam(e)) teams.push(e); }
+        const team = ["neutral", "none", "ffa"].includes(want) ? game.arena : teams.find(t => t.teamName.toLowerCase().includes(want));
+        if (!team || !want) return "Teams here: neutral" + teams.map(t => ", " + t.teamName.toLowerCase()).join("");
+        TeamEntity.setTeam(team, target);
+    },
+    arena_size: (client: Client, arg: string = "") => {
+        const arena = client.camera?.game.arena, size = parseInt(arg);
+        if (!arena) return;
+        if (arg === "auto") { delete arena.custom.size; return "Map size is automatic again"; }
+        if (!(size >= 500 && size <= 100000)) return "Pick a size from 500 to 100000, or auto";
+        arena.custom.size = size;
+        arena.updateBounds(size, size);
+        return `Map is now ${size} x ${size}`;
+    },
+    arena_shapes: (client: Client, arg: string = "") => {
+        const arena = client.camera?.game.arena, count = parseInt(arg);
+        if (!arena) return;
+        if (arg === "auto") { delete arena.custom.shapes; return "Shape count is automatic again"; }
+        if (!(count >= 0 && count <= 5000)) return "Pick a count from 0 to 5000, or auto";
+        arena.custom.shapes = count;
+        return `The map now keeps ${count} shapes`;
+    },
+    arena_bosses: (client: Client, arg: string = "") => {
+        const arena = client.camera?.game.arena, minutes = parseFloat(arg);
+        if (!arena) return;
+        if (arg === "off") { arena.custom.bosses = false; return "Bosses are off"; }
+        if (arg === "on") { arena.custom.bosses = true; return "Bosses are on"; }
+        if (arg === "auto") { delete arena.custom.bosses; delete arena.custom.bossMinutes; return "Bosses are automatic again"; }
+        if (!(minutes >= 0.5 && minutes <= 600)) return "Use on, off, auto, or the minutes between bosses";
+        arena.custom.bosses = true; arena.custom.bossMinutes = minutes;
+        return `A boss every ${minutes} minutes`;
+    },
+    arena_bots: (client: Client, arg: string = "") => {
+        const arena = client.camera?.game.arena, count = parseInt(arg);
+        if (!arena) return;
+        if (arg === "auto") { delete arena.custom.bots; return "Bot count is automatic again"; }
+        if (!(count >= 0 && count <= 100)) return "Pick a count from 0 to 100, or auto";
+        arena.custom.bots = count;
+        return `The map now keeps ${count} bots`;
     },
     game_add_score: (client: Client, scoreArg: string) => {
         const camera = client.camera, add = parseInt(scoreArg), player = camera?.cameraData?.player;
@@ -487,6 +552,6 @@ function findTank(name: string): number | undefined {
     const wanted = name.trim().toLowerCase();
     if (!wanted) return undefined;
     const all: any[] = [...TankDefinitions, ...DevTankDefinitions].filter(Boolean);
-    const found = all.find(t => String(t.id) === wanted) ?? all.find(t => t.name.trim().toLowerCase() === wanted);
+    const found = all.find(t => String(t.id) === wanted) ?? all.find(t => t.name.trim().toLowerCase() === wanted) ?? all.find(t => t.name.trim().toLowerCase() === wanted + " shape");
     return found?.id;
 }

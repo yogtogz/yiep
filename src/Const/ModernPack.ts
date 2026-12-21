@@ -79,7 +79,7 @@ function convertBarrels(list: any[], tank: any, depth: number, parts: any[] = ta
         const def: any = {
             angle, offset, distance, size: b.distance ?? 95, width, delay: b.delay || 0, reload: b.reloadMultiplier ?? 1,
             recoil: type === "none" ? 0 : b.recoilMultiplier ?? 1, isTrapezoid: m !== 1, trapezoidDirection: m < 1 ? Math.PI : 0,
-            addon: null, order: b.order || 0, part: b.mountPart ?? undefined, own, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
+            addon: null, order: b.order || 0, preSpawn: b.preSpawn || undefined, part: b.mountPart ?? undefined, own, above: !!flags.aboveBody, color: color(b.color) === -1 ? undefined : color(b.color), invisible: !!b.invisible || color(b.color) === -1, forceFire: !drone && !!flags.forceFire, burstOnly: !!flags.firesOnDeath, onSecondary: !!flags.firesOnSecondary,
             bullet: {
                 type, custom,
                 sizeRatio: (b.bulletSizeMultiplier ?? 1) * h * 42 / width * (type === "trap" ? 0.8 : 1),
@@ -120,7 +120,8 @@ export function convertTank(t: any, id: number) {
     const def: any = {
         id, name: String(t.name).trim(), upgradeMessage: t.helpText || "", levelRequirement: t.minLevel || 0, upgrades: [],
         flags: { invisibility: inv.enabled === true, zoomAbility: !!t.scopeDistance, canClaimSquares: !!t.raises || barrels.some(b => b.bullet.type === "necrodrone"), devOnly: false },
-        visibilityRateShooting: inv.lossOnAttack ?? 0.23, visibilityRateMoving: inv.lossOnMovement ?? 0.08, invisibilityRate: inv.gain ?? 0.03,
+        visibilityRateShooting: inv.lossOnAttack ?? 0.23, visibilityRateMoving: inv.lossOnMovement ?? 0.08, invisibilityRate: inv.time ? 1 / (inv.time * 25) : inv.gain ?? 0.03,
+        visibilityRateDamaged: inv.hits ? 1 / inv.hits : undefined,
         fieldFactor: t.zoomMultiplier ?? 1, absorbtionFactor: t.knockbackMultiplier ?? 1, speed: t.speedMultiplier ?? 1, maxHealth: t.baseHealth ?? 50,
         preAddon: null, postAddon: null, sides: body.sides || 1, borderWidth: 15, barrels,
         stats: STATS.map((name, i) => ({ name: t.statNames?.[i] || name, max: t.statsMaxLevel?.[i] ?? 7 })),
