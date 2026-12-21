@@ -277,7 +277,11 @@ export default class ArenaEntity extends Entity implements TeamGroupEntity {
     /**
      * Updates the size of the map. It should be the only way to modify arena size.
      */
+    /** Settings changed with the arena_* commands; empty means "automatic" */
+    public custom: { size?: number; shapes?: number; bosses?: boolean; bossMinutes?: number; bots?: number } = {};
+
     public updateBounds(arenaWidth: number, arenaHeight: number) {
+        if (this.custom.size) arenaWidth = arenaHeight = this.custom.size;
         this.width = arenaWidth;
         this.height = arenaHeight;
 
