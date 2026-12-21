@@ -1,10 +1,11 @@
+import { Action, decide, sense } from "../../Misc/Brain";
 import GameServer from "../../Game";
 import ObjectEntity from "../Object";
 import LivingEntity from "../Live";
 import Barrel from "../Tank/Barrel";
 import TankBody from "../Tank/TankBody";
 
-import { ClientBound, Color, PositionFlags, NameFlags, EntityTags } from "../../Const/Enums";
+import { ClientBound, Color, InputFlags, PositionFlags, NameFlags, EntityTags } from "../../Const/Enums";
 import { VectorAbstract } from "../../Physics/Vector";
 import { AI, AIState, Inputs } from "../AI";
 import { NameGroup } from "../../Native/FieldGroups";
@@ -111,6 +112,8 @@ export default class AbstractBoss extends LivingEntity {
         this.ai.viewRange = 2000;
         this.ai['_findTargetInterval'] = 0;
         this.inputs = this.ai.inputs;
+        const slot = this.game.entities.AIs.indexOf(this.ai);
+        if (slot !== -1) this.game.entities.AIs.splice(slot, 1); // Brain.ts drives bosses now
 
         // Default color
         this.styleData.values.color = Color.Fallen;
@@ -159,13 +162,32 @@ export default class AbstractBoss extends LivingEntity {
             .stringNT("").send();
     }
 
+    private mind: any = { boss: true };
+    private action: Action | null = null;
+    private pseudoDefinition: any = null;
+    /** Lets Brain.ts read this boss's barrels like a tank's. */
+    public get definition() { return this.pseudoDefinition ??= { barrels: this.barrels.map(b => b.definition) }; }
+
+    /** Hunts the nearest player, rams or keeps range depending on its barrels, and faces what it is attacking. */
+    private steer(tick: number) {
+        if (!this.action || tick % 3 === 0) this.action = decide(this as any, sense(this as any), this.mind);
+        const a = this.action, len = Math.hypot(a.mx, a.my) || 1, me = this.positionData.values;
+        this.inputs.movement.set({ x: a.mx / len, y: a.my / len });
+        this.inputs.mouse.set({ x: me.x + a.ax, y: me.y + a.ay });
+        this.inputs.flags = (a.shoot ? InputFlags.leftclick : 0) | (a.special ? InputFlags.rightclick : 0);
+        const turn = a.target !== 2 ? Math.atan2(a.ay, a.ax) : a.mx || a.my ? Math.atan2(a.my, a.mx) : me.angle;
+        let diff = turn - me.angle;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        this.positionData.angle = me.angle + diff * 0.2;
+    }
+
     public tick(tick: number) {
         // Force
         if (this.inputs !== this.ai.inputs) this.inputs = this.ai.inputs;
 
         this.ai.movementSpeed = this.movementSpeed;
         
-        if (this.ai.state !== AIState.possessed) this.moveAroundMap();
+        if (this.ai.state !== AIState.possessed) this.steer(tick);
         else {
             const x = this.positionData.values.x,
                   y = this.positionData.values.y;
@@ -198,3 +220,4 @@ export default class AbstractBoss extends LivingEntity {
         super.tick(tick);
     }
 }
+
