@@ -72,6 +72,8 @@ function shape(owner: any, s: any, carrier = false) {
 /** Creates barrels, body shapes and turrets in the pack's layer order (bottom first), so every client draws them the same way. */
 export function attachModern(owner: any, data: any, barrelDefs?: any[]) {
     type Item = { key: number; make: () => any };
+    owner.preSpawn = null;
+    owner.preSpawnWait = 3;
     const items: Item[] = [], shapes: any[] = data.shapes;
     const lift = (above: boolean, order: number) => (above ? 1e6 : 0) + order;
     const carries = (i: number) => i != null && !!shapes[i] && !!(shapes[i].spin || shapes[i].fixed);
@@ -82,6 +84,7 @@ export function attachModern(owner: any, data: any, barrelDefs?: any[]) {
         items.push({ key: lift(d.above, d.order), make: () => {
             const b = new Barrel(owner, d);
             owner.barrels.push(b);
+            if (d.preSpawn) (owner.preSpawn ??= []).push([b, d.preSpawn]);
             if (d.above) b.styleData.values.flags |= StyleFlags.showsAboveParent;
             return b;
         } });
@@ -126,10 +129,10 @@ function newHitbox(holder: any, options: any, visual: any, index: number) {
             super(holder.game);
             this.healthData.flags |= HealthFlags.hiddenHealthbar; // the visible half shows the bar, if the pack wants one
             Object.assign(this as any, { holder, o, visual, index, holderHash: holder.hash, tankId: holder._currentTank, down: 0, age: 0 });
-            this.relationsData.values.owner = holder;
+            // No owner on purpose: the engine treats owned objects that touch a wall like bullets and deletes them
             this.relationsData.values.team = holder.relationsData.values.team;
             this.physicsData.values.sides = o.sides;
-            this.physicsData.values.absorbtionFactor = 0;
+            this.physicsData.values.absorbtionFactor = holder.physicsData.values.absorbtionFactor; // things that hit the part push the whole tank
             this.physicsData.values.pushFactor = Math.max(0.1, (o.knockback ?? 1) * 8);
             this.physicsData.values.flags |= PhysicsFlags.noOwnTeamCollision;
             this.styleData.values.opacity = 0; // never sent to clients
@@ -174,8 +177,12 @@ function newHitbox(holder: any, options: any, visual: any, index: number) {
         }
         public tick(tick: number) {
             const self = this as any, h = self.holder, o = self.o;
+            self.ownerName = h.nameData?.values.name ?? ""; // kill credit while the hitbox has no owner
             if (h.hash !== self.holderHash || h.deletionAnimation || h._currentTank !== self.tankId) return this.destroy(false);
             self.follow();
+            // Knockback taken by the part is handed to the tank it belongs to
+            const velocity = this.velocity;
+            if (velocity.x || velocity.y) { h.addVelocity(Math.atan2(velocity.y, velocity.x), Math.hypot(velocity.x, velocity.y)); this.setVelocity(0, 0); }
             if (self.down) {
                 if (--self.down === 0) {
                     this.healthData.health = this.healthData.values.maxHealth;
