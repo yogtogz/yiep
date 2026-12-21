@@ -32,17 +32,11 @@ export default class TestingArena extends ArenaEntity {
     static override GAMEMODE_ID: string = "test";
     protected shapes: ShapeManager = new ZeroShapeManager(this);
 
-    public tick(tick: number) {
-        // Spawned here because the arena must exist first: one second in, then every 5 minutes of play
-        if (tick % 7500 === 25) {
-            for (const Boss of [FallenOverlord, FallenSpike, FallenBooster, Defender, Guardian, Summoner]) new Boss(this.game);
-        }
-        super.tick(tick);
-    }
-
     public constructor(game: GameServer) {
         super(game);
 
+        // Empty on purpose: no shapes, bosses or bots until a full-access player asks for them (arena_* commands)
+        this.custom = { shapes: 0, bosses: false, bots: 0 };
         this.updateBounds(4000, 4000);
 
         // const tank1 = this.spawnTestTank(Tank.Booster);
