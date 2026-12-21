@@ -1,3 +1,4 @@
+import { EntityTags } from "../Const/Enums";
 import { StyleFlags } from "../Const/Enums";
 import GameServer from "../Game";
 import Vector, { VectorAbstract } from "../Physics/Vector";
@@ -89,6 +90,8 @@ export class AI {
     private static _aiHashCounter = 0;
 
     private _findTargetInterval: number = 2;
+    /** Auto turrets always re-pick the closest target, weighting players and bosses */
+    public weighted = false;
 
     public constructor(owner: ObjectEntity, claimable?: boolean) {
         this.owner = owner;
@@ -117,7 +120,7 @@ export class AI {
         const team = this.owner.relationsData.values.team;
 
         // TODO(speed): find a way to speed up
-        if (Entity.exists(this.target)) {
+        if (!this.weighted && Entity.exists(this.target)) {
 
             // If the AI already has a valid target within view distance, it's not necessary to find a new one
 
@@ -175,9 +178,11 @@ export class AI {
                 const dY = entity.positionData.values.y - rootPos.y;
                 const distSq = dX * dX + dY * dY;
 
-                if (distSq < closestDistSq) {
+                if (distSq >= this.viewRange ** 2) continue;
+                const weight = !this.weighted ? 1 : (entity as any).entityTags & EntityTags.isBoss ? 1.35 : (entity as any).cameraEntity ? 2 : 1;
+                if (distSq / (weight * weight) < closestDistSq) {
                     closestEntity = entity;
-                    closestDistSq = distSq;
+                    closestDistSq = distSq / (weight * weight);
                 }
             }
         }
