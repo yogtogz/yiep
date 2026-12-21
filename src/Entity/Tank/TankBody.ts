@@ -197,7 +197,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
 
     /** See LivingEntity.onKill */
     public onKill(entity: LivingEntity, weapon: LivingEntity) {
-        if ((this.definition as any).kickHammer && entity !== this && TankBody.isTank(entity) && (this.cameraEntity as any).getClient?.()?.accessLevel >= AccessLevel.FullAccess) kick(entity);
+        if ((this.definition as any).kickHammer && entity !== this && TankBody.isTank(entity) && (this.cameraEntity as any).getClient?.()?.realAccess >= AccessLevel.FullAccess) kick(entity);
         if (Entity.exists(this.cameraEntity.cameraData.values.player) && entity !== this) {
             this.cameraEntity.addScore(entity.scoreReward);
         }
@@ -267,7 +267,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
     public receiveDamage(source: LivingEntity, amount: number): void {
         if (amount > 0 && this.damageReduction !== 0) {
             if (this.game.tick !== this.lastDamageTick && this.styleData.values.opacity < 1) {
-                this.styleData.opacity += visibilityRateDamage;
+                this.styleData.opacity += this.definition.visibilityRateDamaged ?? visibilityRateDamage;
             }
 
             if (this.styleData.values.opacity > 1) this.styleData.opacity = 1;
@@ -308,7 +308,7 @@ export default class TankBody extends LivingEntity implements BarrelBase {
         if (!client) return this.cameraEntity.delete();
         if (!(this.cameraEntity.cameraData.player === this)) return;
         this.cameraEntity.spectatee = killer;
-        this.cameraEntity.cameraData.killedBy = (killer.nameData && killer.nameData.values.name) || "";
+        this.cameraEntity.cameraData.killedBy = (killer.nameData && killer.nameData.values.name) || (killer as any).ownerName || "";
     }
 
     /** Destroys the tank body. Extends LivivingEntity.destroy(animate); */
@@ -428,6 +428,11 @@ export default class TankBody extends LivingEntity implements BarrelBase {
                     this.receiveDamage(e, this.healthData.values.maxHealth / 12);
                 }
             });
+        }
+        const pre = (this as any).preSpawn;
+        if (pre && --(this as any).preSpawnWait <= 0) {
+            (this as any).preSpawn = null;
+            for (const [barrel, count] of pre) for (let n = 0; n < count; ++n) barrel.shoot();
         }
     }
 }
