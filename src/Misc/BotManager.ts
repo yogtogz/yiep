@@ -33,7 +33,7 @@ export default class BotManager {
             return alive;
         });
         const players = this.arena.game.clients.size;
-        const wanted = Math.max(0, (players < BOTS.length ? BOTS[players] : 20) - this.blocked.length);
+        const wanted = Math.max(0, (this.arena.custom.bots ?? (players < BOTS.length ? BOTS[players] : 20)) - this.blocked.length);
         if (this.bots.length > wanted) this.bots.pop()!.destroy();
         const joinable = this.arena.isOpen() && !(this.arena.arenaData.values.flags & ArenaFlags.noJoining);
         // One new bot every few ticks, so they do not all appear at once

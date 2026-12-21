@@ -9,7 +9,7 @@ const LIMITS: Record<string, number> = { barrels: 64, bodyShapes: 40, turrets: 2
 const lastSave = new WeakMap<object, number>();
 
 /** Rejects anything that could crash the server or pollute objects: odd keys, huge numbers, giant or deeply nested data. */
-function check(value: any, path = "", depth = 0, count = { n: 0 }): string | null {
+export function check(value: any, path = "", depth = 0, count = { n: 0 }): string | null {
     if (++count.n > 20000) return "too much data";
     if (depth > 9) return "nested too deeply";
     if (typeof value === "number") return Number.isFinite(value) && Math.abs(value) <= 1e9 ? null : `${path} is not a sensible number`;
@@ -35,7 +35,7 @@ function check(value: any, path = "", depth = 0, count = { n: 0 }): string | nul
 /** Tank editor: adds or updates one pack-format tank in TankDefinitions.json and reloads the live tank list. Full access only (checked by the caller as well). */
 export function saveTank(client: any, text: string) {
     const who = client.camera?.cameraData?.player?.nameData?.values.name ?? "unknown";
-    if (client.accessLevel < AccessLevel.FullAccess) return util.log(`Tank editor: refused a save from ${who}`);
+    if (client.realAccess < AccessLevel.FullAccess) return util.log(`Tank editor: refused a save from ${who}`);
     if (Date.now() - (lastSave.get(client) ?? 0) < 2000) return client.notify("Tank editor: slow down, one save every 2 seconds");
     lastSave.set(client, Date.now());
     let tank: any;

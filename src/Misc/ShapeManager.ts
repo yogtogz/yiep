@@ -107,7 +107,7 @@ export default class ShapeManager {
     }
 
     public tick() {
-        for (let i = this.wantedShapes; i --> 0;) {
+        for (let i = this.arena.custom.shapes ?? this.wantedShapes; i --> 0;) {
             const shape = this.shapes[i];
             // Alternatively, Entity.exists(shape), though this is probably faster
             if (!shape || shape.hash === 0) this.shapes[i] = this.spawnShape();

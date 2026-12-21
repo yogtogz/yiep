@@ -1,3 +1,4 @@
+import { SANDBOX_LIKE } from "./Passwords";
 import { neural } from "./Neural";
 import { registry, SpawnFn } from "../Const/Registry";
 import { Color } from "../Const/Enums";
@@ -33,7 +34,7 @@ function register(name: string, make: (game: any) => any, isShape = false): Spaw
     return spawn;
 }
 
-registry.spawners.set("neural", game => neural.start(game));
+registry.spawners.set("neural", game => SANDBOX_LIKE.includes(game.gamemode) ? "The neural player is not allowed on this map" : void neural.start(game));
 registry.spawners.set("walldelete", (game, x, y) => {
     for (const wall of game.arena.walls) {
         if (wall.hash !== 0 && Math.abs(wall.positionData.values.x - x) < wall.physicsData.values.size / 2 + 120 && Math.abs(wall.positionData.values.y - y) < wall.physicsData.values.width / 2 + 120) wall.delete();
@@ -96,7 +97,6 @@ for (const boss of (PackContent as any).bosses) {
             public constructor(game: any, boss: any, definition: any) {
                 super(game);
                 this.nameData.values.name = boss.name;
-                this.relationsData.values.team = game.arena;
                 this.styleData.values.color = definition.bodyColor ?? (boss.neutralTeam ? Color.Neutral : Color.Fallen);
                 this.reloadTime = 15 * Math.pow(0.914, boss.statLevels?.[1] ?? 7);
                 this.healthData.values.health = this.healthData.values.maxHealth = boss.maxHealth ?? 3000;
@@ -105,11 +105,6 @@ for (const boss of (PackContent as any).bosses) {
                 this.physicsData.values.sides = definition.sides;
                 attachModern(this, definition.modern, definition.barrels);
                 this.scale(Math.pow(1.01, 74) * (boss.scale ?? 1));
-            }
-            public tick(tick: number) {
-                super.tick(tick);
-                if (this.ai.state === 0) this.positionData.angle += this.ai.passiveRotation;
-                else this.positionData.angle = Math.atan2(this.inputs.mouse.y - this.positionData.values.y, this.inputs.mouse.x - this.positionData.values.x);
             }
         };
         return new PackBoss(game, boss, definition);

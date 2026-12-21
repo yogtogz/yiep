@@ -126,10 +126,12 @@ export function navOf(arena: any, tick = 0): Nav {
 export function sense(tank: any): Senses {
     const me = tank.positionData.values, team = tank.relationsData.values.team;
     const seen: Senses = { enemies: [], shapes: [], threats: [] };
-    nearby(tank.game, me.x, me.y, 1800, 1800, (e: any) => {
+    // A bot sees what its own camera would show a player
+    const fov = tank.cameraEntity?.cameraData?.values.FOV, width = fov ? 1920 / fov / 1.5 : 1800, height = fov ? 1080 / fov / 1.5 : 1800;
+    nearby(tank.game, me.x, me.y, width, height, (e: any) => {
         if (e === tank || !isLiving(e) || !e.isPhysical || e.relationsData.values.team === team) return;
         const x = e.positionData.values.x - me.x, y = e.positionData.values.y - me.y, d = Math.hypot(x, y);
-        if (d > 1800) return;
+        if (Math.abs(x) > width || Math.abs(y) > height) return;
         const s = { e, x, y, vx: e.velocity?.x || 0, vy: e.velocity?.y || 0, d, human: false };
         const owner = e.relationsData.values.owner;
         if (owner && owner !== e && ObjectEntity.isObject(owner)) seen.threats.push(s);
@@ -167,19 +169,20 @@ function steer(tank: any, mind: any, gx: number, gy: number) {
 export function decide(tank: any, s: Senses, mind: any): Action {
     const prof = profile(tank), me = tank.positionData.values, nav = navOf(tank.game.arena, tank.game.tick);
     const hp = tank.healthData.values.health / tank.healthData.values.maxHealth;
-    if (hp < 0.4) mind.fleeing = true;
+    if (mind.boss) mind.fleeing = false; // bosses never retreat
+    else if (hp < 0.4) mind.fleeing = true;
     else if (hp > 0.85) mind.fleeing = false;
     mind.side ??= Math.random() < 0.5 ? -1 : 1;
     if (Math.random() < 0.02) mind.side *= -1;
     const level = (e: any) => e.cameraEntity.cameraData?.values.level ?? 90;
     // Real players are the more interesting target
     const foe = s.enemies.slice(0, 5).reduce((a: Seen | undefined, b) => (!a || b.d * (b.human ? 0.6 : 1) < a.d * (a.human ? 0.6 : 1) ? b : a), undefined);
-    const range = prof.melee ? 500 : prof.range, engage = Math.max(range * 1.3, 1100);
+    const range = prof.melee ? 500 : prof.range, engage = mind.boss ? Math.max(range * 1.6, 1700) : Math.max(range * 1.3, 1100);
     let move = { x: 0, y: 0 }, aim: Seen | undefined, special = false, target = 2, canShoot = true;
     if (foe && mind.fleeing && foe.d < 1400) {
         move = { x: -foe.x, y: -foe.y }; aim = foe; target = 0; special = prof.drones;
     } else if (foe && foe.d < engage) {
-        const strong = level(foe.e) > level(tank) + 25;
+        const strong = !mind.boss && level(foe.e) > level(tank) + 25;
         const want = prof.melee ? 0 : range * (strong ? 0.9 : 0.55);
         if (!nav.clear(me.x, me.y, me.x + foe.x, me.y + foe.y)) { move = steer(tank, mind, me.x + foe.x, me.y + foe.y); canShoot = false; }
         else if (prof.melee || foe.d > want * 1.2) move = { x: foe.x, y: foe.y };
@@ -188,7 +191,7 @@ export function decide(tank: any, s: Senses, mind: any): Action {
         aim = foe; target = 0;
     } else {
         let best: Seen | undefined, value = 0;
-        for (const shape of s.shapes) {
+        for (const shape of mind.boss ? [] : s.shapes) {
             const v = (shape.e.scoreReward || 10) / (shape.d + 250);
             if (v > value) { value = v; best = shape; }
         }
@@ -198,7 +201,11 @@ export function decide(tank: any, s: Senses, mind: any): Action {
             move = !visible ? steer(tank, mind, me.x + best.x, me.y + best.y) : best.d > want + 80 ? { x: best.x, y: best.y } : best.d < want * 0.5 ? { x: -best.x, y: -best.y } : { x: 0, y: 0 };
             canShoot = visible; aim = best; target = 1;
         } else {
-            // Explore: walk to a far-off free spot, around any walls
+            // Bosses go looking for players; everything else explores
+            if (mind.boss) {
+                const prey = (tank.game.arena.getAlivePlayers() as any[]).reduce((a, b) => (!a || Math.hypot(b.positionData.values.x - me.x, b.positionData.values.y - me.y) < Math.hypot(a.positionData.values.x - me.x, a.positionData.values.y - me.y) ? b : a), undefined);
+                if (prey) { mind.goal = { x: prey.positionData.values.x, y: prey.positionData.values.y }; mind.goalAt = tank.game.tick; }
+            }
             const goal = mind.goal;
             if (!goal || Math.hypot(goal.x - me.x, goal.y - me.y) < 300 || tank.game.tick - mind.goalAt > 750) {
                 const arena = tank.game.arena;

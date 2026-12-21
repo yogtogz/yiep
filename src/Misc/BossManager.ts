@@ -41,7 +41,8 @@ export default class BossManager {
     }
 
     public tick(tick: number) { 
-        if (!this.boss && tick % bossSpawningInterval === 60 * tps) {
+        const every = this.arena.custom.bossMinutes ? this.arena.custom.bossMinutes * 60 * tps : bossSpawningInterval;
+        if (this.arena.custom.bosses !== false && !this.boss && tick % every === 60 * tps) {
             this.spawnBoss();
         }
     }
