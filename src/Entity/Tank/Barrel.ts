@@ -151,7 +151,8 @@ export default class Barrel extends ObjectEntity {
                 break;
             case "spawn": {
                 const { x, y } = this.tank.inputs.mouse;
-                registry.spawners.get((this.definition.bullet as any).spawn)?.(this.game, x, y);
+                const result = registry.spawners.get((this.definition.bullet as any).spawn)?.(this.game, x, y);
+                if (typeof result === "string") (this.rootParent as any).cameraEntity?.getClient?.()?.notify(result);
                 break;
             }
             case "permwall":
