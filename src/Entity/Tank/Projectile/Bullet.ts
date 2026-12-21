@@ -35,6 +35,7 @@ export default class Bullet extends LivingEntity {
         super(barrel.game);
 
         this.tank = tank;
+        (this as any).ownerName = (tank.rootParent as any)?.nameData?.values.name || (tank as any).nameData?.values.name || "";
         
         this.tankDefinition = tankDefinition;
 
@@ -101,3 +102,4 @@ export default class Bullet extends LivingEntity {
         if ((this.relationsData.values.team?.entityState || 0) & EntityStateFlags.needsDelete) this.relationsData.values.team = null
     }
 }
+
